@@ -13,7 +13,7 @@ function getResend() {
 async function sendEmail(to: string, subject: string, html: string) {
   const resend = getResend();
   if (!resend) {
-    console.warn(`[email] RESEND_API_KEY not set — skipped email to ${to}: "${subject}"`);
+    console.warn(`[email] RESEND_API_KEY not set, skipped email to ${to}: "${subject}"`);
     return;
   }
   try {

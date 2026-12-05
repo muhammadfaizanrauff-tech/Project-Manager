@@ -15,7 +15,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Project Manager",
-  description: "Real-time project & task management — created by Faizan Rauf",
+  description: "Real time project & task management, created by Faizan Rauf",
 };
 
 export default function RootLayout({

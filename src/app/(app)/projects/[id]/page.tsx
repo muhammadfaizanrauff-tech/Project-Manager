@@ -14,7 +14,7 @@ import { DeleteProjectButton, EditProjectDialog } from "./project-settings";
 import { ProjectWorkspace } from "./project-workspace";
 
 function formatDate(value: string | null) {
-  if (!value) return "—";
+  if (!value) return "";
   return new Date(value).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -151,7 +151,7 @@ export default async function ProjectDetailPage({
               {project.organization_name}
               <HelpTip topic="organizations">
                 The organization this project belongs to. Only people in it can be staffed onto
-                the project — plus the Admin, who can be assigned to any project.
+                the project, plus the Admin, who can be assigned to any project.
               </HelpTip>
             </span>
           )}

@@ -40,14 +40,14 @@ const FEATURES = [
     icon: LayoutGrid,
     title: "Table, board and dashboards",
     description:
-      "The same tasks as a spreadsheet-style table, a drag-and-drop Kanban board, or live analytics — per project and across the workspace.",
+      "The same tasks as a spreadsheet style table, a drag and drop Kanban board, or live analytics, per project and across the workspace.",
     visual: <TaskListPreview />,
   },
   {
     icon: ShieldCheck,
     title: "Permissions in the database",
     description:
-      "Admin, Manager and Member roles enforced by row-level security in Postgres, so access rules hold even outside the interface.",
+      "Admin, Manager and Member roles enforced by row level security in Postgres, so access rules hold even outside the interface.",
     visual: <RolesDiagram />,
   },
   {
@@ -61,7 +61,7 @@ const FEATURES = [
     icon: FileSpreadsheet,
     title: "Import what you already have",
     description:
-      "Bring tasks in from CSV or Excel. Each import is tracked as a batch you can filter to — or reverse — without touching anything else.",
+      "Bring tasks in from CSV or Excel. Each import is tracked as a batch you can filter to, or reverse, without touching anything else.",
     visual: <ImportFlow />,
   },
   {
@@ -75,7 +75,7 @@ const FEATURES = [
     icon: Sparkles,
     title: "Everyone stays current",
     description:
-      "Edits sync live to everyone viewing the same project, with notifications and a per-user audit trail of what changed.",
+      "Edits sync live to everyone viewing the same project, with notifications and a per user audit trail of what changed.",
     visual: <CompletionChart />,
   },
 ];
@@ -87,7 +87,7 @@ const FAQS = [
   },
   {
     q: "What can each role actually see?",
-    a: "An Admin sees everything. A Manager sees the projects they have been assigned to — not every project in the organisation. A Member sees the tasks assigned to them. Organisation membership controls who appears in people pickers; it does not by itself grant access to any project.",
+    a: "An Admin sees everything. A Manager sees the projects they have been assigned to, not every project in the organisation. A Member sees the tasks assigned to them. Organisation membership controls who appears in people pickers; it does not by itself grant access to any project.",
   },
   {
     q: "Are the statuses fixed?",
@@ -118,7 +118,7 @@ export default function Home() {
             <div className="flex flex-col items-center text-center">
               <span className="ds-eyebrow inline-flex items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1.5 text-secondary-foreground">
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                Real-time project &amp; task management
+                Real time project &amp; task management
               </span>
 
               {/* No entrance animation on the H1 — DESIGN.md §9.3 keeps it
@@ -128,7 +128,7 @@ export default function Home() {
               </h1>
 
               <p className="ds-body mt-6 max-w-[560px] text-pretty">
-                Projects, categories, tasks, comments and dashboards — synced
+                Projects, categories, tasks, comments and dashboards, synced
                 live across your team, with permissions enforced all the way
                 down to the database.
               </p>
@@ -217,14 +217,14 @@ export default function Home() {
                 </h2>
                 <p className="ds-body mt-5">
                   Most tools hide a button and call it a permission. Here, every
-                  rule is a row-level security policy in Postgres — so what a
+                  rule is a row level security policy in Postgres, so what a
                   person can open is decided by the database, not by whichever
                   screen they happened to load.
                 </p>
                 <p className="ds-body mt-4">
                   A freshly created project is visible to its creator alone.
                   Managers see the projects they are actually assigned to.
-                  Nothing is shared workspace-wide by accident.
+                  Nothing is shared workspace wide by accident.
                 </p>
               </Reveal>
 
@@ -268,7 +268,7 @@ export default function Home() {
                 Built for the way project work actually moves.
               </h2>
               <p className="ds-body mt-5 max-w-[600px] text-center">
-                Every view, import and permission in one system — so nothing has
+                Every view, import and permission in one system, so nothing has
                 to be reconciled by hand later.
               </p>
             </div>

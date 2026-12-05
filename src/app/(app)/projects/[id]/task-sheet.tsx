@@ -172,7 +172,7 @@ export function TaskSheet({
             </TabsList>
             <HelpTip topic="tasks">
               <strong>Checklist</strong> is sub-steps you tick off.{" "}
-              <strong>Links</strong> holds labels and dependencies — a task waiting on an
+              <strong>Links</strong> holds labels and dependencies, a task waiting on an
               unfinished one is flagged Blocked. <strong>Time</strong> is the estimate and the
               time actually spent.
             </HelpTip>

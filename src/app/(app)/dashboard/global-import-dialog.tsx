@@ -381,7 +381,7 @@ export function GlobalImportDialog() {
                       <tr key={i} className="border-t">
                         {TARGET_FIELDS.map((f) => (
                           <td key={f.key} className="max-w-32 truncate px-2 py-1.5">
-                            {row[f.key] || "—"}
+                            {row[f.key] || ""}
                           </td>
                         ))}
                       </tr>

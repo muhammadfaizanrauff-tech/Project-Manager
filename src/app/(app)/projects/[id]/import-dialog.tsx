@@ -232,7 +232,7 @@ export function ImportDialog({
               <li>{bundle.labels?.length ?? 0} labels</li>
             </ul>
             <p className="text-xs text-muted-foreground">
-              Everything is added to this project — nothing existing is
+              Everything is added to this project, nothing existing is
               removed. Categories and labels with matching names are reused
               rather than duplicated.
             </p>
@@ -440,7 +440,7 @@ export function ImportDialog({
                       <tr key={i} className="border-t">
                         {TARGET_FIELDS.map((f) => (
                           <td key={f.key} className="max-w-32 truncate px-2 py-1.5">
-                            {row[f.key] || "—"}
+                            {row[f.key] || ""}
                           </td>
                         ))}
                       </tr>

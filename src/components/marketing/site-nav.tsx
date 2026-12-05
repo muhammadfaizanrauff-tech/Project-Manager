@@ -42,7 +42,7 @@ export function SiteNav() {
       <Link
         href="/"
         className="flex min-w-0 items-center rounded-lg"
-        aria-label="Project Manager — home"
+        aria-label="Project Manager, home"
       >
         <Logo />
       </Link>

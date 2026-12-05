@@ -162,10 +162,10 @@ export function ProjectWorkspace({
         </Tabs>
         <HelpTip topic="tasks">
           <strong>Table</strong> groups tasks under their categories and lets you edit inline.
-          <strong> Kanban</strong> gives each stage a column — To Do, In Progress, Done — with the
+          <strong> Kanban</strong> gives each stage a column, To Do, In Progress, Done, with the
           cards inside banded by category, so a category shows up under every stage it has work
           at. Drag a card to change its stage. When there are more stages than fit, the bar under
-          the board shows how much is off-screen — drag it, or use the arrows at either edge.
+          the board shows how much is off screen, drag it, or use the arrows at either edge.
           <strong> Dashboard</strong> charts this project on its own.
         </HelpTip>
         </div>
@@ -191,7 +191,7 @@ export function ProjectWorkspace({
               organizationName={organizationName}
             />
             <HelpTip topic="reports">
-              PDF is the report you hand to someone — grouped by category, colour-coded, and
+              PDF is the report you hand to someone, grouped by category, colour-coded, and
               stamped with your name. Excel is a flat sheet. JSON is a full backup.
             </HelpTip>
             {/* Sits beside Export rather than under the last group of tasks,

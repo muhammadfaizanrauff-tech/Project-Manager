@@ -688,7 +688,7 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
           value={data.dueThisWeek}
           icon={CalendarClock}
           hint="Unfinished, due in the next 7 days"
-          help="Open tasks with a due date inside the next seven days — what's about to land."
+          help="Open tasks with a due date inside the next seven days, what's about to land."
           topic="dashboard"
           delay={0.1}
         />

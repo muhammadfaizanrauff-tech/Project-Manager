@@ -42,7 +42,7 @@ export async function uploadPublicImage(
   if (!(file instanceof File) || file.size === 0) return {};
 
   if (file.size > MAX_BYTES) {
-    return { error: "That image is larger than 2 MB — try a smaller one." };
+    return { error: "That image is larger than 2 MB, try a smaller one." };
   }
   if (file.type && !ALLOWED.has(file.type)) {
     return { error: "Use a PNG, JPEG, WebP or SVG image." };

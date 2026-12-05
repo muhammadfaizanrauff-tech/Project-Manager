@@ -29,7 +29,7 @@ export function isFoldersSchemaMissing(error: {
 }
 
 export const FOLDERS_SCHEMA_MISSING_MESSAGE =
-  "The database hasn't been updated for folders yet — run schema-v13.sql in the Supabase SQL editor, then try again.";
+  "The database hasn't been updated for folders yet, run schema-v13.sql in the Supabase SQL editor, then try again.";
 
 export type Folder = {
   id: string;

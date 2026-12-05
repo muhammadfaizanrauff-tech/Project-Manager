@@ -662,7 +662,7 @@ function FolderRail({
         ))}
 
       <HelpTip topic="project-folders">
-        Folders group projects inside an organization. They&apos;re filing only — moving a project
+        Folders group projects inside an organization. They&apos;re filing only, moving a project
         into a folder never changes who can open it. New projects go into your default folder,
         which is wherever the work already assigned to you lives.
       </HelpTip>
@@ -861,7 +861,7 @@ export function ProjectsGrid({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="recent">Starred, then newest</SelectItem>
-            <SelectItem value="name">Name A–Z</SelectItem>
+            <SelectItem value="name">Name A to Z</SelectItem>
             <SelectItem value="progress">Least done first</SelectItem>
             <SelectItem value="due">Due soonest</SelectItem>
           </SelectContent>
@@ -886,11 +886,11 @@ export function ProjectsGrid({
         <Card className="flex flex-col items-center gap-2 rounded-md border-dashed py-12 text-center">
           <p className="text-sm text-muted-foreground">
             {scope === "starred"
-              ? "No starred projects yet — tap a star to pin one here."
+              ? "No starred projects yet, tap a star to pin one here."
               : scope === "late"
                 ? "Nothing is overdue."
                 : folderFilter !== "all" && query.trim() === ""
-                  ? "This folder is empty — move a project into it from any project's folder menu."
+                  ? "This folder is empty, move a project into it from any project's folder menu."
                   : "No projects match that search."}
           </p>
           {filtering && (

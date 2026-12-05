@@ -1,30 +1,97 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-export function Logo({
-  className,
-  iconOnly = false,
-  size = 32,
+type LogoVariant = "auto" | "color" | "white";
+
+function LogoImage({
+  size,
+  variant,
+  sizes,
+  wrapperClassName,
 }: {
-  className?: string;
-  iconOnly?: boolean;
-  size?: number;
+  size: number;
+  variant: LogoVariant;
+  sizes?: string;
+  wrapperClassName?: string;
 }) {
-  return (
-    <div className={cn("flex items-center gap-2", className)}>
+  const sizesAttr = sizes ?? `${size}px`;
+
+  if (variant === "color") {
+    return (
       <div
-        className="relative shrink-0"
+        className={cn("relative shrink-0", wrapperClassName)}
         style={{ width: size, height: size }}
       >
         <Image
-          src="/brand/logo-icon.png"
+          src="/brand/logo-color.png"
           alt="Project Manager"
           fill
-          sizes={`${size}px`}
+          sizes={sizesAttr}
           className="object-contain"
           priority
         />
       </div>
+    );
+  }
+
+  if (variant === "white") {
+    return (
+      <div
+        className={cn("relative shrink-0", wrapperClassName)}
+        style={{ width: size, height: size }}
+      >
+        <Image
+          src="/brand/logo-white.png"
+          alt="Project Manager"
+          fill
+          sizes={sizesAttr}
+          className="object-contain"
+          priority
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn("relative shrink-0", wrapperClassName)}
+      style={{ width: size, height: size }}
+    >
+      <Image
+        src="/brand/logo-color.png"
+        alt="Project Manager"
+        fill
+        sizes={sizesAttr}
+        className="block object-contain dark:hidden"
+        priority
+      />
+      <Image
+        src="/brand/logo-white.png"
+        alt=""
+        aria-hidden
+        fill
+        sizes={sizesAttr}
+        className="hidden object-contain dark:block"
+        priority
+      />
+    </div>
+  );
+}
+
+export function Logo({
+  className,
+  iconOnly = false,
+  size = 32,
+  variant = "auto",
+}: {
+  className?: string;
+  iconOnly?: boolean;
+  size?: number;
+  variant?: LogoVariant;
+}) {
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <LogoImage size={size} variant={variant} />
       {!iconOnly && (
         <span className="text-[15px] font-semibold tracking-tight">
           Project Manager
@@ -34,30 +101,22 @@ export function Logo({
   );
 }
 
-export function LogoMark({ size = 96 }: { size?: number }) {
-  return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <Image
-        src="/brand/logo-icon.png"
-        alt="Project Manager"
-        fill
-        sizes={`${size}px`}
-        className="object-contain"
-        priority
-      />
-    </div>
-  );
+export function LogoMark({
+  size = 96,
+  variant = "auto",
+}: {
+  size?: number;
+  variant?: LogoVariant;
+}) {
+  return <LogoImage size={size} variant={variant} />;
 }
 
-export function LogoFull({ width = 180 }: { width?: number }) {
-  return (
-    <Image
-      src="/brand/logo.png"
-      alt="Project Manager"
-      width={width}
-      height={width}
-      className="object-contain"
-      priority
-    />
-  );
+export function LogoFull({
+  width = 180,
+  variant = "auto",
+}: {
+  width?: number;
+  variant?: LogoVariant;
+}) {
+  return <LogoImage size={width} variant={variant} />;
 }

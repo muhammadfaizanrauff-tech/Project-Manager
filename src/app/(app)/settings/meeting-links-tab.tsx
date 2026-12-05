@@ -46,7 +46,7 @@ export function MeetingLinksTab({
       title="Meeting links"
       description={
         canManage
-          ? "Shared links to your recurring calls — standups, reviews, anything the team joins regularly. Everyone in the workspace can see and open them."
+          ? "Shared links to your recurring calls, standups, reviews, anything the team joins regularly. Everyone in the workspace can see and open them."
           : "Shared links to your team's recurring calls. Your Admin or Manager keeps this list."
       }
     >

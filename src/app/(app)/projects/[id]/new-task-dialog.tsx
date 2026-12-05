@@ -112,7 +112,7 @@ export function NewTaskDialog({
         <DialogHeader>
           <DialogTitle>Add a task</DialogTitle>
           <DialogDescription>
-            It goes into <strong>{categoryName}</strong>. Fill in whatever you know — the rest
+            It goes into <strong>{categoryName}</strong>. Fill in whatever you know, the rest
             can be changed later.
           </DialogDescription>
         </DialogHeader>

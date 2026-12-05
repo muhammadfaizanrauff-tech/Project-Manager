@@ -50,7 +50,7 @@ const CATEGORY_STYLES: Record<
 
 function describe(entry: AuditEntry) {
   const label = AUDIT_LABELS[entry.action] ?? entry.action;
-  if (entry.entity_name) return `${label} — ${entry.entity_name}`;
+  if (entry.entity_name) return `${label}, ${entry.entity_name}`;
   const count = (entry.meta as { count?: number } | null)?.count;
   if (count) return `${label} (${count})`;
   return label;
@@ -196,19 +196,19 @@ export function ActivityTab({
           <span>
             {isAdmin ? (
               <>
-                Each person&apos;s own record of their work. As Admin you can read anyone&apos;s —{" "}
+                Each person&apos;s own record of their work. As Admin you can read anyone&apos;s, {" "}
                 <strong>managers cannot</strong>. A manager never sees their team&apos;s activity
                 log, only their own.
               </>
             ) : (
               <>
                 This is <strong>your private record</strong> of everything you&apos;ve done. Your
-                manager cannot see it — only you and the Admin can.
+                manager cannot see it, only you and the Admin can.
               </>
             )}
             <HelpTip topic="audit" className="ml-1 align-text-bottom">
               The activity log records tasks you create and change, comments you write, time you
-              log and files you import — with a timestamp on each. It&apos;s a record of your
+              log and files you import, with a timestamp on each. It&apos;s a record of your
               work, not a supervision tool.
             </HelpTip>
           </span>

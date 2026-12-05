@@ -38,7 +38,7 @@ export default async function DashboardPage() {
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             {role === "admin" ? "Global Dashboard" : "Dashboard"}
             <HelpTip topic="dashboard" side="right">
-              A bird&apos;s-eye view of your work: how much is done, what&apos;s overdue,
+              A bird&apos;s eye view of your work: how much is done, what&apos;s overdue,
               what&apos;s landing this week, who&apos;s carrying what, and what just happened.
               Every tile and chart is scoped to what you have access to.
             </HelpTip>
@@ -56,7 +56,7 @@ export default async function DashboardPage() {
           <EmptyIllustration className="h-28 w-auto" />
           <p className="max-w-sm text-sm text-muted-foreground">
             {canImport
-              ? "No projects yet. Create one to start tracking work — you'll see progress, workload and deadlines here as it fills up."
+              ? "No projects yet. Create one to start tracking work, you'll see progress, workload and deadlines here as it fills up."
               : "You're not on any projects yet. Once a manager assigns you to one, it'll show up here along with your tasks."}
           </p>
           {canImport && (

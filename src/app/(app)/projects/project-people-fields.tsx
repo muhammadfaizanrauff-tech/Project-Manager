@@ -110,7 +110,7 @@ export function ProjectPeopleFields({
           <Building2 className="size-3.5" />
           Organization
           <HelpTip topic="organizations">
-            Which company this project belongs to. It decides who you can staff it with — only
+            Which company this project belongs to. It decides who you can staff it with, only
             people in this organization appear in the pickers below, plus the Admin, who works
             across all of them.
           </HelpTip>
@@ -135,7 +135,7 @@ export function ProjectPeopleFields({
         )}
         {organizations.length === 0 && (
           <p className="text-xs text-destructive">
-            You&apos;re not in an organization yet — ask the Admin to add you to one before
+            You&apos;re not in an organization yet, ask the Admin to add you to one before
             creating projects.
           </p>
         )}
@@ -148,7 +148,7 @@ export function ProjectPeopleFields({
             Folder
             <HelpTip topic="project-folders">
               The folder this project is filed under, inside the organization above. Folders are
-              filing only — putting a project in one doesn&apos;t give anybody access to it.
+              filing only, putting a project in one doesn&apos;t give anybody access to it.
             </HelpTip>
           </Label>
           {eligibleFolders.length > 0 ? (
@@ -166,7 +166,7 @@ export function ProjectPeopleFields({
             </Select>
           ) : (
             <p className="text-xs text-muted-foreground">
-              This organization has no folders yet — the project will be created unfiled, and you
+              This organization has no folders yet, the project will be created unfiled, and you
               can add a folder for it from the Projects page.
             </p>
           )}

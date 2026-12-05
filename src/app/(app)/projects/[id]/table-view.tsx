@@ -133,7 +133,7 @@ const TaskRow = memo(function TaskRow({
       </td>
       {visibleColumns.has("description") && (
         <td className="max-w-56 truncate px-3 py-2 text-muted-foreground">
-          {task.description || "—"}
+          {task.description || ""}
         </td>
       )}
       {visibleColumns.has("priority") && (
@@ -677,7 +677,7 @@ export function TableView({
         <p className="rounded-xl border border-dashed px-3 py-2 text-xs leading-relaxed text-muted-foreground">
           You&apos;re seeing the tasks <strong>assigned to you</strong> or that{" "}
           <strong>you created</strong>. Other people&apos;s work in this project stays with
-          them — ask a project manager if you need something you can&apos;t find.
+          them, ask a project manager if you need something you can&apos;t find.
         </p>
       )}
 
@@ -974,7 +974,7 @@ export function TableView({
 
         {categories.length === 0 && (
           <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">
-            No categories yet — use <strong>Add category</strong> at the top of this page to make
+            No categories yet, use <strong>Add category</strong> at the top of this page to make
             the first one.
           </p>
         )}

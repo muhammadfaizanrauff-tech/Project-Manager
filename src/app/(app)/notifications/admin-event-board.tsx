@@ -298,7 +298,7 @@ export function AdminEventBoard({ columns }: { columns: ProjectEventColumn[] }) 
               <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
                 {col.events.length === 0 ? (
                   <p className="rounded-xl border border-dashed py-6 text-center text-xs text-muted-foreground">
-                    Quiet — no activity here.
+                    Quiet, no activity here.
                   </p>
                 ) : (
                   col.events.map((event) => (

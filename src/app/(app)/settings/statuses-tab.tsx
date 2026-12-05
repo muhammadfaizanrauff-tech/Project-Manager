@@ -41,7 +41,7 @@ export function StatusesTab({ statuses }: { statuses: StatusRow[] }) {
       description={
         <>
           The columns of your workflow. Whatever colour you set here is the colour the status
-          wears everywhere — the table chips, the Kanban board, the dashboard breakdown and the
+          wears everywhere, the table chips, the Kanban board, the dashboard breakdown and the
           Status column of the PDF report.
           <HelpTip topic="statuses" className="ml-1 align-text-bottom">
             Two labels are load-bearing: <strong>Done</strong> is what every completion figure

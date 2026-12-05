@@ -59,7 +59,7 @@ export function LandingFooter() {
               <ArrowRight className="size-4" />
             </Button>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/60">
-              Accounts are provisioned by your Admin — there is no public sign-up.
+              Accounts are provisioned by your Admin. There is no public sign up.
             </p>
           </div>
         </div>
@@ -68,10 +68,10 @@ export function LandingFooter() {
         <div className="grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <div className="[&_span]:text-white">
-              <Logo />
+              <Logo variant="white" />
             </div>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/60">
-              Real-time project and task management, with permissions enforced in
+              Real time project and task management, with permissions enforced in
               the database rather than only in the interface.
             </p>
           </div>

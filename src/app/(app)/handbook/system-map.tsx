@@ -53,7 +53,7 @@ export function SystemMap() {
         <g>
           <rect x="120" y="84" width="240" height="58" rx="12" className="fill-card stroke-border" strokeWidth="1.5" />
           <text x="240" y="106" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
-            Organization — “Company A”
+            Organization, “Company A”
           </text>
           <text x="240" y="122" textAnchor="middle" className="fill-muted-foreground text-[10px]">
             Managers + Members who may see each other
@@ -65,7 +65,7 @@ export function SystemMap() {
         <g>
           <rect x="400" y="84" width="240" height="58" rx="12" className="fill-card stroke-border" strokeWidth="1.5" />
           <text x="520" y="106" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
-            Organization — “Company B”
+            Organization, “Company B”
           </text>
           <text x="520" y="122" textAnchor="middle" className="fill-muted-foreground text-[10px]">
             Completely walled off from Company A
@@ -103,7 +103,7 @@ export function SystemMap() {
             Category
           </text>
           <text x="240" y="293" textAnchor="middle" className="fill-muted-foreground text-[10px]">
-            A named group of tasks — a heading
+            A named group of tasks, a heading
           </text>
         </g>
 
@@ -176,7 +176,7 @@ export function SystemMap() {
           </text>
 
           <text x="486" y="352" className="fill-muted-foreground text-[10px]">
-            The Admin is the single exception —
+            The Admin is the single exception, 
           </text>
           <text x="486" y="365" className="fill-muted-foreground text-[10px]">
             they see every level, always.

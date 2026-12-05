@@ -29,19 +29,19 @@ const STEPS = [
   {
     id: "organize",
     title: "Organise the work",
-    body: "Group projects into folders under your organisation, then break each project into categories. The hierarchy is filing, not permission — moving a project never changes who can open it.",
+    body: "Group projects into folders under your organisation, then break each project into categories. The hierarchy is filing, not permission, so moving a project never changes who can open it.",
     visual: <HierarchyMap />,
   },
   {
     id: "track",
     title: "Track it your way",
-    body: "The same tasks in a spreadsheet-style table or a drag-and-drop board. Statuses are yours to configure, so the board matches how your team actually works.",
+    body: "The same tasks in a spreadsheet style table or a drag and drop board. Statuses are yours to configure, so the board matches how your team actually works.",
     visual: <TaskListPreview />,
   },
   {
     id: "import",
     title: "Bring existing work in",
-    body: "Import tasks from CSV or Excel. Every import is recorded as a batch, so you can filter to exactly what came in — or undo a bad import without touching anything else.",
+    body: "Import tasks from CSV or Excel. Every import is recorded as a batch, so you can filter to exactly what came in, or undo a bad import without touching anything else.",
     visual: <ImportFlow />,
   },
   {

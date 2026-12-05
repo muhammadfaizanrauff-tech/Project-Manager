@@ -130,7 +130,7 @@ export async function bulkImportTasks(
 
   const validRows = taskRows.filter((r) => r.name.length > 0);
   if (validRows.length === 0) {
-    return { error: "No valid rows to import — every row needs a task name." };
+    return { error: "No valid rows to import, every row needs a task name." };
   }
 
   // The batch row is written *before* the tasks so every task can point back

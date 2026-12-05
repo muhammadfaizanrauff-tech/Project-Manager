@@ -45,7 +45,7 @@ export function DeleteRequestsTab({ requests }: { requests: DeleteRequestRow[] }
       title="Delete requests"
       description={
         <>
-          Members can&apos;t delete tasks or projects themselves — they file a request here
+          Members can&apos;t delete tasks or projects themselves, they file a request here
           instead. Nothing is removed until you approve it.
           <HelpTip topic="requests" className="ml-1 align-text-bottom">
             Approving a <strong>project</strong> request deletes the project and everything in it.

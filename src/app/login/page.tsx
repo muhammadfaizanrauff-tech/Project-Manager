@@ -38,8 +38,8 @@ export default async function LoginPage({
         <LoginForm next={next ?? "/dashboard"} />
 
         <p className="text-center text-xs leading-relaxed text-muted-foreground">
-          Accounts are provisioned by your Admin or Manager — there&apos;s no
-          public sign-up.
+          Accounts are provisioned by your Admin or Manager. There&apos;s no
+          public sign up.
         </p>
       </div>
     </AuthShell>

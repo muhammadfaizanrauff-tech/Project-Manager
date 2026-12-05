@@ -225,7 +225,7 @@ function ManageMembersDialog({
           <p className="text-sm text-muted-foreground">
             Managers in this organization can see these people when staffing projects, and can
             switch into the member accounts among them. Being here does <strong>not</strong> give
-            anyone sight of the organization&apos;s projects — that still takes a project
+            anyone sight of the organization&apos;s projects, that still takes a project
             assignment.
           </p>
           <MultiSelect

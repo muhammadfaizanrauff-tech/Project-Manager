@@ -46,7 +46,7 @@ export async function setNewPassword(newPassword: string) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { ok: false as const, error: "Your session expired — sign in and try again." };
+    return { ok: false as const, error: "Your session expired. Sign in and try again." };
   }
 
   const service = createServiceClient();

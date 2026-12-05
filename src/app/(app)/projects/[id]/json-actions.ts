@@ -263,7 +263,7 @@ export async function importProjectJson(
 
   if ((bundle.comments ?? []).length > 0 || (bundle.timeLogs ?? []).length > 0) {
     warnings.push(
-      "Comments and time logs were skipped — they belong to the people who wrote them and can't be reassigned.",
+      "Comments and time logs were skipped, they belong to the people who wrote them and can't be reassigned.",
     );
   }
 

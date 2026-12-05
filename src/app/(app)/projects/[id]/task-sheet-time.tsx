@@ -91,7 +91,7 @@ export function TaskTimePanel({
           {timeLogs.map((log) => (
             <div key={log.id} className="flex items-center justify-between text-xs">
               <span>
-                {formatMinutes(log.minutes)} — {log.user?.full_name ?? "Someone"}
+                {formatMinutes(log.minutes)}, {log.user?.full_name ?? "Someone"}
               </span>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <span>{new Date(log.logged_at).toLocaleDateString("en-US")}</span>

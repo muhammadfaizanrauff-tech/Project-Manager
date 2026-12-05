@@ -38,7 +38,7 @@ export async function startImpersonation(targetUserId: string) {
 
   const cookieStore = await cookies();
   if (cookieStore.get(IMPERSONATOR_COOKIE)) {
-    return { error: "Already viewing as someone else — exit that first." };
+    return { error: "Already viewing as someone else, exit that first." };
   }
 
   const service = createServiceClient();
@@ -72,7 +72,7 @@ export async function startImpersonation(targetUserId: string) {
     .select("encrypted_password")
     .eq("user_id", targetUserId)
     .maybeSingle();
-  if (!credRow) return { error: "No stored credentials for this user — can't switch to them." };
+  if (!credRow) return { error: "No stored credentials for this user, can't switch to them." };
 
   const { data: targetAuth } = await service.auth.admin.getUserById(targetUserId);
   const targetEmail = targetAuth?.user?.email;

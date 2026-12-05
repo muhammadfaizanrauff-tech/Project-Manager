@@ -66,7 +66,7 @@ export default async function SettingsPage() {
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           Settings
           <HelpTip topic="settings" side="right">
-            Your profile and password, plus — depending on your role — organizations, users,
+            Your profile and password, plus, depending on your role, organizations, users,
             workflow statuses, import history and pending requests.
           </HelpTip>
         </h1>

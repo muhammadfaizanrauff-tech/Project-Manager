@@ -175,7 +175,7 @@ export async function createProject(
     if (error?.code === "42501") {
       return {
         error:
-          "The database hasn't been updated to allow this yet — run schema-catch-up.sql in the Supabase SQL editor, then try again.",
+          "The database hasn't been updated to allow this yet, run schema-catch-up.sql in the Supabase SQL editor, then try again.",
       };
     }
     return { error: error?.message ?? "Could not create the project." };

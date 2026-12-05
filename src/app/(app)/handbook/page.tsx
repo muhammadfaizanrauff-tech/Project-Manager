@@ -6,7 +6,7 @@ import { HandbookContent } from "./handbook-content";
 
 export const metadata: Metadata = {
   title: "Handbook · Project Manager",
-  description: "The complete manual — hierarchy, roles, and every feature explained.",
+  description: "The complete manual, hierarchy, roles, and every feature explained.",
 };
 
 export default function HandbookPage() {

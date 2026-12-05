@@ -148,7 +148,7 @@ export async function updateManagedUser(formData: FormData) {
       .select("id", { count: "exact", head: true })
       .eq("role", "admin");
     if ((count ?? 0) <= 1) {
-      return { error: "This is the only Admin account — promote someone else first." };
+      return { error: "This is the only Admin account, promote someone else first." };
     }
   }
 

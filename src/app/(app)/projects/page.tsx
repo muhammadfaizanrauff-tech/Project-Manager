@@ -61,7 +61,7 @@ export default async function ProjectsPage() {
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             Projects
             <HelpTip topic="project-visibility" side="right">
-              You only see projects you&apos;ve been assigned to — as a manager, a member, or
+              You only see projects you&apos;ve been assigned to, as a manager, a member, or
               because you created it. There is no default view of anyone else&apos;s work.
             </HelpTip>
           </h1>

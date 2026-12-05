@@ -167,7 +167,7 @@ function PermissionMatrix() {
         manager: <No />,
         member: <No />,
       },
-      { what: "See the per-project notification board", admin: <Yes />, manager: <No />, member: <No /> },
+      { what: "See the per project notification board", admin: <Yes />, manager: <No />, member: <No /> },
     ];
 
   return (
@@ -221,24 +221,24 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Workspace</strong> — the whole installation. One Admin sits at the top and
+              <strong>Workspace</strong>, the whole installation. One Admin sits at the top and
               can see all of it.
             </>,
             <>
-              <strong>Organization</strong> — one company or business unit. The Admin creates
+              <strong>Organization</strong>, one company or business unit. The Admin creates
               these and decides who belongs to each. This is the wall between your different
               businesses.
             </>,
             <>
-              <strong>Project</strong> — a body of work inside one organization, with its own
+              <strong>Project</strong>, a body of work inside one organization, with its own
               managers, members, logo and dates.
             </>,
             <>
-              <strong>Category</strong> — a heading that groups tasks inside a project (&ldquo;Design&rdquo;,
+              <strong>Category</strong>, a heading that groups tasks inside a project (&ldquo;Design&rdquo;,
               &ldquo;Procurement&rdquo;, &ldquo;Launch&rdquo;).
             </>,
             <>
-              <strong>Task</strong> — the actual unit of work, with an assignee, a priority, a
+              <strong>Task</strong>, the actual unit of work, with an assignee, a priority, a
               status and a due date. Inside a task live its checklist, comments, time logs, labels
               and dependencies.
             </>,
@@ -261,7 +261,7 @@ const SECTIONS: Section[] = [
     id: "roles",
     title: "The three roles, and exactly what each can do",
     icon: Shield,
-    summary: "Admin, Manager, Member — the full permission matrix.",
+    summary: "Admin, Manager, Member, the full permission matrix.",
     body: (
       <div className="flex flex-col gap-4">
         <H>Admin</H>
@@ -270,14 +270,14 @@ const SECTIONS: Section[] = [
           and every person, whether or not you are assigned to anything. You are the only one who
           can create organizations, decide who belongs to them, view or reset passwords, edit the
           workflow statuses, and approve delete and password requests. You are also the only one
-          who can read another person&apos;s activity log, and the only one with the per-project
+          who can read another person&apos;s activity log, and the only one with the per project
           notification board.
         </P>
 
         <H>Manager</H>
         <P>
           A manager runs one or more companies&apos; work for you. They see the people in{" "}
-          <em>their own organizations</em> and nobody else&apos;s — one company&apos;s manager
+          <em>their own organizations</em> and nobody else&apos;s, one company&apos;s manager
           never learns another company&apos;s staff list. They see only the projects they have
           been assigned to or created; there is no default view of anyone else&apos;s work. Within
           their projects they have full control: add and delete tasks and categories, staff the
@@ -287,7 +287,7 @@ const SECTIONS: Section[] = [
         <H>Member</H>
         <P>
           Someone doing the work. They see only the projects they&apos;ve been put on. Inside
-          those they can add and edit tasks, comment, tick checklists and log time freely — but
+          those they can add and edit tasks, comment, tick checklists and log time freely, but
           they cannot delete anything. Instead, deleting raises a request the Admin approves. They
           cannot see other people&apos;s accounts at all.
         </P>
@@ -301,7 +301,7 @@ const SECTIONS: Section[] = [
     id: "organizations",
     title: "Organizations",
     icon: Building2,
-    summary: "One per company. Sets who can see whom. Admin-managed.",
+    summary: "One per company. Sets who can see whom. Admin managed.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
@@ -322,7 +322,7 @@ const SECTIONS: Section[] = [
             </>,
             <>
               Those managers can now create projects inside that organization and staff them from
-              that roster — and nothing outside it.
+              that roster, and nothing outside it.
             </>,
           ]}
         />
@@ -336,21 +336,21 @@ const SECTIONS: Section[] = [
         <H>Giving an organization a logo</H>
         <P>
           Click the pencil on an organization&apos;s card. Alongside the name and description
-          you can upload a logo — PNG, JPEG, WebP or SVG, up to 2 MB. It appears on the
+          you can upload a logo, PNG, JPEG, WebP or SVG, up to 2 MB. It appears on the
           organization&apos;s card and beside the organization name on every project filed under
           it, which makes a workspace with several companies far quicker to scan.
         </P>
         <P>
           Uploading a new file replaces the old one. Saving without picking a file keeps the
-          current logo — to actually clear it, use <strong>Remove logo</strong> in the same
-          dialog. That way re-saving a name change can never wipe the logo by accident.
+          current logo, to actually clear it, use <strong>Remove logo</strong> in the same
+          dialog. That way re saving a name change can never wipe the logo by accident.
         </P>
 
         <H>What happens to people a Manager creates</H>
         <P>
           When a Manager creates a user from Settings → Users, that new account is automatically
-          placed into the Manager&apos;s own organizations. Otherwise nobody — not even the person
-          who just created them — would be able to staff them onto anything.
+          placed into the Manager&apos;s own organizations. Otherwise nobody, not even the person
+          who just created them, would be able to staff them onto anything.
         </P>
 
         <H>Deleting an organization</H>
@@ -369,7 +369,7 @@ const SECTIONS: Section[] = [
     body: (
       <div className="flex flex-col gap-4">
         <P>
-          A folder is a drawer inside an organization that projects sit in — Client Work, Internal,
+          A folder is a drawer inside an organization that projects sit in, Client Work, Internal,
           Archive 2025, whatever suits how you work. The full shape is{" "}
           <strong>Organization → Folder → Project → Category → Task</strong>.
         </P>
@@ -401,13 +401,13 @@ const SECTIONS: Section[] = [
         <P>
           Admins and Managers create folders. Members file projects into folders that already
           exist, but don&apos;t make new ones. Every organization starts with one called{" "}
-          <strong>General</strong>, and that one can be renamed but not deleted — it&apos;s the
+          <strong>General</strong>, and that one can be renamed but not deleted, it&apos;s the
           fallback everything else relies on.
         </P>
 
         <H>Moving a project</H>
         <P>
-          Hover a project — card or list row — and use the folder button beside its star. Pick a
+          Hover a project, card or list row, and use the folder button beside its star. Pick a
           folder, or <strong>Remove from folder</strong> to leave it unfiled. Only folders in that
           project&apos;s own organization are offered, because a project and its folder always
           belong to the same company. Whoever can edit a project can re-file it.
@@ -417,13 +417,13 @@ const SECTIONS: Section[] = [
         <P>
           Every project is filed on creation, and you never have to hunt for the right folder:
           the picker opens on <strong>your default folder</strong>, which is worked out as{" "}
-          <em>wherever the work already assigned to you lives</em> — the folder holding most of
+          <em>wherever the work already assigned to you lives</em>, the folder holding most of
           the projects you manage or are a member of. If nobody has assigned you anything yet, it
           falls back to your organization&apos;s General folder.
         </P>
         <P>
           Admins and Managers can change the choice in the New Project dialog. Members
-          don&apos;t see a picker at all — their project is filed into that same default, and the
+          don&apos;t see a picker at all, their project is filed into that same default, and the
           dialog tells them which folder and organization it&apos;s going into.
         </P>
 
@@ -431,7 +431,7 @@ const SECTIONS: Section[] = [
         <P>
           A project can sit outside every folder; it shows as <strong>Unfiled</strong>, and the
           Unfiled chip only appears when something is actually in that state. Deleting a folder
-          never deletes projects — they simply become unfiled.
+          never deletes projects, they simply become unfiled.
         </P>
       </div>
     ),
@@ -440,12 +440,12 @@ const SECTIONS: Section[] = [
     id: "project-visibility",
     title: "Who can see a project",
     icon: FolderKanban,
-    summary: "No default view. Assignment is the only way in — plus the Admin.",
+    summary: "No default view. Assignment is the only way in, plus the Admin.",
     body: (
       <div className="flex flex-col gap-4">
         <Callout tone="good" title="The rule">
           A project is visible to exactly four kinds of person: the Admin; its assigned managers;
-          its assigned members; and whoever created it. Nobody else — no matter their role.
+          its assigned members; and whoever created it. Nobody else, no matter their role.
         </Callout>
 
         <Callout tone="good" title="And inside a project, task by task">
@@ -453,7 +453,7 @@ const SECTIONS: Section[] = [
           {" "}is visible to the Admin, the project&apos;s managers, whoever created the project,
           the person it&apos;s <strong>assigned to</strong>, and the person who{" "}
           <strong>created</strong> it. A member added to a project therefore sees the categories
-          and their own tasks — not their colleagues&apos; work. Since a task with no assignee is
+          and their own tasks, not their colleagues&apos; work. Since a task with no assignee is
           seen only by its creator and the project&apos;s managers, assigning work is what puts it
           in front of someone.
         </Callout>
@@ -462,12 +462,12 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              A brand-new project is visible to <strong>you alone</strong>. It appears for other
+              A brand new project is visible to <strong>you alone</strong>. It appears for other
               people the moment you add them.
             </>,
             <>
               Add a <strong>member</strong> and they can open it and work on it, but they
-              can&apos;t delete anything in it — and they see only <em>their own</em> tasks
+              can&apos;t delete anything in it, and they see only <em>their own</em> tasks
               inside it (see below).
             </>,
             <>
@@ -478,7 +478,7 @@ const SECTIONS: Section[] = [
               Remove someone from the project and it disappears from their side immediately.
             </>,
             <>
-              Managers who are <em>not</em> on the project see nothing at all — not the name, not
+              Managers who are <em>not</em> on the project see nothing at all, not the name, not
               the task count, nothing.
             </>,
           ]}
@@ -500,7 +500,7 @@ const SECTIONS: Section[] = [
             </>,
             <>
               Set the start and tentative end dates, then create. Everyone you assigned gets an
-              email and an in-app notification.
+              email and an in app notification.
             </>,
           ]}
         />
@@ -524,19 +524,19 @@ const SECTIONS: Section[] = [
         <H>Creating a user</H>
         <P>
           <strong>Settings → Users → Add user.</strong> You set their name, email (which is also
-          their username) and an initial password. As Admin you also choose their role — Manager
-          or Member — and <strong>which organizations they join</strong>, right there in the
+          their username) and an initial password. As Admin you also choose their role, Manager
+          or Member, and <strong>which organizations they join</strong>, right there in the
           create form.
         </P>
         <Callout tone="warn" title="Always give them an organization">
           A user who belongs to no organization can&apos;t be staffed onto any project and
           won&apos;t appear in anybody&apos;s people picker. The Add user form insists on at
           least one for that reason, and the Users list flags anyone in that state with{" "}
-          <em>None — can&apos;t be staffed</em>.
+          <em>None, can&apos;t be staffed</em>.
         </Callout>
         <P>
           A Manager can only ever create Members, and those Members automatically join the
-          Manager&apos;s own organizations — so a Manager never has to think about organizations
+          Manager&apos;s own organizations, so a Manager never has to think about organizations
           at all.
         </P>
 
@@ -548,28 +548,28 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Profile picture</strong> — upload an image; it shows in the Users list and
+              <strong>Profile picture</strong>, upload an image; it shows in the Users list and
               anywhere the person appears.
             </>,
             <>
-              <strong>Full name</strong> — the display name used everywhere in the app.
+              <strong>Full name</strong>, the display name used everywhere in the app.
             </>,
             <>
-              <strong>Email</strong> — this is what they sign in with, so tell them before you
+              <strong>Email</strong>, this is what they sign in with, so tell them before you
               change it.
             </>,
             <>
-              <strong>Role</strong> — promote a Member to Manager, or demote. You can&apos;t
+              <strong>Role</strong>, promote a Member to Manager, or demote. You can&apos;t
               demote the last remaining Admin; the app blocks it, because there would be nobody
               left who can create organizations or approve requests.
             </>,
             <>
-              <strong>Organizations</strong> — move someone between companies, or put them in
+              <strong>Organizations</strong>, move someone between companies, or put them in
               several. Removing every organization makes them invisible in all staffing pickers,
               and the dialog warns you when you&apos;re about to do that.
             </>,
             <>
-              <strong>New password</strong> — optional. Leave it blank to keep the current one.
+              <strong>New password</strong>, optional. Leave it blank to keep the current one.
             </>,
           ]}
         />
@@ -593,13 +593,13 @@ const SECTIONS: Section[] = [
             </>,
             <>
               A <strong>Manager</strong> can switch only into a <strong>Member</strong> of one of
-              their own organizations — never into a fellow manager.
+              their own organizations, never into a fellow manager.
             </>,
             <>
               Every switch is recorded, with who switched into whom and when.
             </>,
             <>
-              While switched in you also see that person&apos;s activity log and notifications —
+              While switched in you also see that person&apos;s activity log and notifications, 
               this is how you review an account&apos;s work as Admin.
             </>,
           ]}
@@ -619,7 +619,7 @@ const SECTIONS: Section[] = [
     id: "dashboard",
     title: "The dashboard",
     icon: LayoutDashboard,
-    summary: "Your bird's-eye view — what every tile and chart is telling you.",
+    summary: "Your bird's eye view, what every tile and chart is telling you.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
@@ -631,19 +631,19 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Projects</strong> — how many you&apos;re on, and the total task count across
+              <strong>Projects</strong>, how many you&apos;re on, and the total task count across
               them.
             </>,
             <>
-              <strong>Completed</strong> — the percentage of all tasks sitting in the Done status.
+              <strong>Completed</strong>, the percentage of all tasks sitting in the Done status.
               Turns green past 75%.
             </>,
             <>
-              <strong>Due this week</strong> — unfinished tasks with a due date in the next seven
+              <strong>Due this week</strong>, unfinished tasks with a due date in the next seven
               days. This is what&apos;s about to land.
             </>,
             <>
-              <strong>Overdue</strong> — past their due date and still not Done, with a note of how
+              <strong>Overdue</strong>, past their due date and still not Done, with a note of how
               many are yours. Drive this to zero.
             </>,
           ]}
@@ -653,38 +653,38 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>My tasks</strong> — everything assigned to you that isn&apos;t finished, most
+              <strong>My tasks</strong>, everything assigned to you that isn&apos;t finished, most
               urgent first. The coloured dot is priority. Click any row to open the task.
             </>,
             <>
-              <strong>Where the work stands</strong> — every task grouped by status, using the
+              <strong>Where the work stands</strong>, every task grouped by status, using the
               exact colours set in Settings → Statuses.
             </>,
             <>
-              <strong>Open work by priority</strong> — how much high / medium / low work is still
+              <strong>Open work by priority</strong>, how much high / medium / low work is still
               outstanding. A lot of red means the team is firefighting.
             </>,
             <>
-              <strong>Last 14 days</strong> — tasks created against tasks completed, day by day.
+              <strong>Last 14 days</strong>, tasks created against tasks completed, day by day.
               When the dashed &ldquo;created&rdquo; line runs above the solid &ldquo;completed&rdquo; line, the backlog
               is growing.
             </>,
             <>
-              <strong>Who&apos;s carrying what</strong> — open tasks per person, busiest first. The
+              <strong>Who&apos;s carrying what</strong>, open tasks per person, busiest first. The
               red part of each bar is already overdue.
             </>,
             <>
-              <strong>Projects</strong> — every project you&apos;re on, most-at-risk first, with a
+              <strong>Projects</strong>, every project you&apos;re on, most-at-risk first, with a
               completion bar and an overdue count.
             </>,
             <>
-              <strong>Recent activity</strong> — the latest things that happened. Click through to
+              <strong>Recent activity</strong>, the latest things that happened. Click through to
               the task.
             </>,
           ]}
         />
 
-        <H>The per-project dashboard</H>
+        <H>The per project dashboard</H>
         <P>
           Every project also has its own <strong>Dashboard</strong> tab next to Table and Kanban,
           which breaks the same numbers down by category and assignee for that project alone.
@@ -703,12 +703,12 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Table</strong> — the default. Tasks grouped under their categories, with
+              <strong>Table</strong>, the default. Tasks grouped under their categories, with
               inline editing of priority, status and due date. Search, filter and choose which
               columns show.
             </>,
             <>
-              <strong>Kanban</strong> — the same tasks as cards in one column per stage: To Do,
+              <strong>Kanban</strong>, the same tasks as cards in one column per stage: To Do,
               In Progress, Done, and whatever else you&rsquo;ve set up under Settings →
               Statuses. Inside a column the cards are banded by category, so if Design has three
               tasks and one is finished, Design appears under Done with that task and again under
@@ -716,7 +716,7 @@ const SECTIONS: Section[] = [
               drop it straight onto a category band to change its category at the same time.
             </>,
             <>
-              <strong>Dashboard</strong> — charts for this project alone.
+              <strong>Dashboard</strong>, charts for this project alone.
             </>,
           ]}
         />
@@ -725,14 +725,14 @@ const SECTIONS: Section[] = [
         <Steps
           items={[
             <>
-              Add a <strong>category</strong> first if you want the tasks grouped — the button
+              Add a <strong>category</strong> first if you want the tasks grouped, the button
               sits at the top of the project, next to Import and Export. A name can only be used
               once per project, so adding one that already exists simply takes you to it. Rename
               one later with the pencil beside its heading. Without a category, tasks land under
               &ldquo;Uncategorized&rdquo;.
             </>,
             <>
-              Every category starts collapsed — click its heading to open it. Inside, type a name
+              Every category starts collapsed, click its heading to open it. Inside, type a name
               in the row at the bottom and press <strong>Add</strong> (Enter still works), or
               press <strong>Add with details</strong> to fill in the description, priority,
               status, due date and assignee first and confirm with <strong>Add task</strong>.
@@ -743,7 +743,7 @@ const SECTIONS: Section[] = [
             </>,
             <>
               Tasks are listed newest first, and anything marked <strong>Done</strong> drops to
-              the bottom of its category in faded green — so what&apos;s still open is always at
+              the bottom of its category in faded green, so what&apos;s still open is always at
               the top.
             </>,
           ]}
@@ -753,19 +753,19 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Details</strong> — name, description, priority, status, due date, assignee,
+              <strong>Details</strong>, name, description, priority, status, due date, assignee,
               recurrence, and the comment thread.
             </>,
             <>
-              <strong>Checklist</strong> — sub-steps you tick off. Handy for a task with several
+              <strong>Checklist</strong>, sub steps you tick off. Handy for a task with several
               parts that doesn&apos;t deserve its own category.
             </>,
             <>
-              <strong>Links</strong> — labels for cross-cutting tags, plus dependencies. A task
+              <strong>Links</strong>, labels for cross cutting tags, plus dependencies. A task
               that depends on an unfinished task is flagged <em>Blocked</em>.
             </>,
             <>
-              <strong>Time</strong> — an estimate and a log of time actually spent.
+              <strong>Time</strong>, an estimate and a log of time actually spent.
             </>,
           ]}
         />
@@ -811,13 +811,13 @@ const SECTIONS: Section[] = [
           </p>
         </Callout>
         <P>
-          Whatever colour you give a status is the colour it wears everywhere — the table chips,
+          Whatever colour you give a status is the colour it wears everywhere, the table chips,
           the Kanban columns, the dashboard breakdown, and the Status column of the PDF report.
         </P>
 
         <H>Priority</H>
         <P>
-          Three fixed levels — High (red), Medium (amber), Low (green). Priority is deliberately
+          Three fixed levels, High (red), Medium (amber), Low (green). Priority is deliberately
           not configurable: it exists to sort, and three levels sort better than seven.
         </P>
       </div>
@@ -834,31 +834,31 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Someone comments on a task</strong> — the assignee, whoever created the task
+              <strong>Someone comments on a task</strong>, the assignee, whoever created the task
               and the project&apos;s managers are all told. This is the feedback loop: a manager
               leaving a note reaches the person who has to act on it.
             </>,
             <>
-              <strong>A task is assigned</strong> — the new assignee and the project&apos;s
+              <strong>A task is assigned</strong>, the new assignee and the project&apos;s
               managers.
             </>,
             <>
-              <strong>A status moves to Done, Waiting for Feedback or Feedback Asked</strong> — the
+              <strong>A status moves to Done, Waiting for Feedback or Feedback Asked</strong>, the
               project&apos;s managers and the assignee.
             </>,
             <>
-              <strong>You&apos;re added to a project</strong> — you get both an in-app notification
+              <strong>You&apos;re added to a project</strong>, you get both an in app notification
               and an email.
             </>,
             <>
-              <strong>Tasks are imported</strong> — everyone on the project.
+              <strong>Tasks are imported</strong>, everyone on the project.
             </>,
           ]}
         />
 
         <H>Where they show up</H>
         <P>
-          A bell in the top bar carries the unread count and updates live — you don&apos;t need to
+          A bell in the top bar carries the unread count and updates live, you don&apos;t need to
           refresh. The <strong>Notifications</strong> item in the sidebar carries the same badge.
           Opening the page gives you <strong>Unread</strong> and <strong>All</strong>.
         </P>
@@ -881,12 +881,12 @@ const SECTIONS: Section[] = [
     id: "admin-notifications",
     title: "The Admin's project board",
     icon: Bell,
-    summary: "One column per project — the Admin's cross-workspace view of everything happening.",
+    summary: "One column per project, the Admin's cross workspace view of everything happening.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
           The Admin&apos;s Notifications page has two tabs. <strong>My notifications</strong> is
-          the ordinary personal list — you get entries there whenever you&apos;re the assignee on
+          the ordinary personal list, you get entries there whenever you&apos;re the assignee on
           a task, same as anyone else. <strong>Project board</strong> is the one built for you.
         </P>
 
@@ -894,7 +894,7 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              One column per project, including the quiet ones — so a glance tells you which
+              One column per project, including the quiet ones, so a glance tells you which
               companies are moving and which have gone silent.
             </>,
             <>
@@ -955,15 +955,15 @@ const SECTIONS: Section[] = [
             <>Projects created, edited, cloned and deleted.</>,
             <>Files imported, with how many rows landed.</>,
             <>Time logged and checklist items ticked.</>,
-            <>Account actions — users created or deleted, passwords changed, accounts switched into.</>,
+            <>Account actions, users created or deleted, passwords changed, accounts switched into.</>,
           ]}
         />
 
         <H>Reading it</H>
         <P>
-          Entries are newest-first with a timestamp, the thing acted on and the project it was in.
-          Each is colour-coded — green for things created, blue for things changed, red for things
-          deleted, violet for account and admin actions — and you can filter to just one of those
+          Entries are newest first with a timestamp, the thing acted on and the project it was in.
+          Each is colour coded, green for things created, blue for things changed, red for things
+          deleted, violet for account and admin actions, and you can filter to just one of those
           groups or search the text.
         </P>
 
@@ -989,7 +989,7 @@ const SECTIONS: Section[] = [
               file.
             </>,
             <>
-              Map each column of your file to a field — task name is the only one that&apos;s
+              Map each column of your file to a field, task name is the only one that&apos;s
               required.
             </>,
             <>
@@ -997,8 +997,8 @@ const SECTIONS: Section[] = [
               category you pick.
             </>,
             <>
-              Review the preview and confirm. Anything the importer couldn&apos;t make sense of —
-              an unknown status, an unparseable date — is reported as a warning rather than
+              Review the preview and confirm. Anything the importer couldn&apos;t make sense of, 
+              an unknown status, an unparseable date, is reported as a warning rather than
               silently dropped.
             </>,
           ]}
@@ -1023,7 +1023,7 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              From the history, click <strong>View tasks</strong> on any row — it opens the project
+              From the history, click <strong>View tasks</strong> on any row, it opens the project
               with the table already filtered to that import alone.
             </>,
             <>
@@ -1034,7 +1034,7 @@ const SECTIONS: Section[] = [
           ]}
         />
         <Callout tone="warn" title="If an import goes wrong">
-          Filter the table to that batch, select all, and bulk-delete — that removes exactly what
+          Filter the table to that batch, select all, and bulk delete, that removes exactly what
           the file brought in and nothing else.
         </Callout>
       </div>
@@ -1044,14 +1044,14 @@ const SECTIONS: Section[] = [
     id: "reports",
     title: "Reports and exports",
     icon: Download,
-    summary: "PDF, Excel and JSON — what each is for and what's in the PDF.",
+    summary: "PDF, Excel and JSON, what each is for and what's in the PDF.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
           The <strong>Download</strong> button in a project offers three formats.
         </P>
 
-        <H>PDF — the report you hand to someone</H>
+        <H>PDF, the report you hand to someone</H>
         <Bullets
           items={[
             <>
@@ -1059,11 +1059,11 @@ const SECTIONS: Section[] = [
               &ldquo;12 tasks · 5 done&rdquo; summary line, rather than one long flat list.
             </>,
             <>
-              <strong>Colour-coded Priority</strong> — red for High, amber for Medium, green for
+              <strong>Colour coded Priority</strong>, red for High, amber for Medium, green for
               Low.
             </>,
             <>
-              <strong>Colour-coded Status</strong>, using the exact colours you configured in
+              <strong>Colour coded Status</strong>, using the exact colours you configured in
               Settings → Statuses.
             </>,
             <>
@@ -1071,10 +1071,10 @@ const SECTIONS: Section[] = [
             </>,
             <>
               <strong>Your name on it.</strong> The header and the footer of every page say who
-              generated the report and when — so if Chris runs it from their account, the report
+              generated the report and when, so if Chris runs it from their account, the report
               says &ldquo;Generated by Chris&rdquo;.
             </>,
-            <>A summary strip up top: total tasks, how many are done, and the high-priority count.</>,
+            <>A summary strip up top: total tasks, how many are done, and the high priority count.</>,
           ]}
         />
 
@@ -1084,7 +1084,7 @@ const SECTIONS: Section[] = [
           themselves.
         </P>
 
-        <H>JSON — the full backup</H>
+        <H>JSON, the full backup</H>
         <P>
           Everything the project contains, including checklists, labels, comments and time logs
           that the other two formats leave out. This is the one to keep as a backup; it can be
@@ -1127,8 +1127,8 @@ const SECTIONS: Section[] = [
       <div className="flex flex-col gap-4">
         <H>The Back button</H>
         <P>
-          Top-left of every page. It retraces the path you actually took rather than guessing a
-          parent page — so arriving at a task from a notification and pressing Back returns you to
+          Top left of every page. It retraces the path you actually took rather than guessing a
+          parent page, so arriving at a task from a notification and pressing Back returns you to
           your notifications, not to the project list. It hides itself when there&apos;s nowhere to
           go back to.
         </P>
@@ -1166,38 +1166,38 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              <strong>Profile</strong> (everyone) — your display name, and the request form for
+              <strong>Profile</strong> (everyone), your display name, and the request form for
               changing your password.
             </>,
             <>
-              <strong>Organizations</strong> (Admin) — create companies, give them a logo, and
+              <strong>Organizations</strong> (Admin), create companies, give them a logo, and
               decide who belongs to each.
             </>,
             <>
-              <strong>Users</strong> (Admin, Manager) — the people you can see, their roles, their
+              <strong>Users</strong> (Admin, Manager), the people you can see, their roles, their
               organizations, the Switch-to control, and <strong>Edit</strong> for changing any
               field on an account. Admins additionally get password reveal and reset.
             </>,
             <>
-              <strong>My Activity</strong> (everyone) — your own activity log. The Admin gets a
+              <strong>My Activity</strong> (everyone), your own activity log. The Admin gets a
               dropdown here to read anyone&apos;s.
             </>,
             <>
-              <strong>Import History</strong> (Admin, Manager) — every import ever run, with a link
+              <strong>Import History</strong> (Admin, Manager), every import ever run, with a link
               through to the tasks each one created.
             </>,
             <>
-              <strong>Statuses</strong> (Admin) — the workflow columns, their labels and colours.
+              <strong>Statuses</strong> (Admin), the workflow columns, their labels and colours.
             </>,
             <>
-              <strong>Delete Requests</strong> (Admin) — approve or reject member-requested
+              <strong>Delete Requests</strong> (Admin), approve or reject member requested
               deletions.
             </>,
             <>
-              <strong>Password Requests</strong> (Admin) — approve or reject password changes.
+              <strong>Password Requests</strong> (Admin), approve or reject password changes.
             </>,
             <>
-              <strong>Meeting Links</strong> (everyone; Admins and Managers can edit) — shared
+              <strong>Meeting Links</strong> (everyone; Admins and Managers can edit), shared
               links to recurring calls.
             </>,
           ]}
@@ -1215,7 +1215,7 @@ const SECTIONS: Section[] = [
         <H>&ldquo;A manager says they can&apos;t see a project.&rdquo;</H>
         <P>
           They haven&apos;t been assigned to it. Open the project → Edit → add them under{" "}
-          <strong>Project managers</strong>. There is no organization-wide or role-wide visibility
+          <strong>Project managers</strong>. There is no organization wide or role wide visibility
           any more.
         </P>
 
@@ -1225,7 +1225,7 @@ const SECTIONS: Section[] = [
           People, and add them.
         </P>
 
-        <H>&ldquo;Someone shows &lsquo;None — can&apos;t be staffed&rsquo; in the Users list.&rdquo;</H>
+        <H>&ldquo;Someone shows &lsquo;None, can&apos;t be staffed&rsquo; in the Users list.&rdquo;</H>
         <P>
           They belong to no organization, so nobody can put them on a project. Settings → Users →
           <strong> Edit</strong> → add them to one.
@@ -1252,12 +1252,12 @@ const SECTIONS: Section[] = [
 
         <H>&ldquo;Can a manager see what a member has been doing?&rdquo;</H>
         <P>
-          Not through the activity log — that&apos;s private to the account holder and the Admin.
+          Not through the activity log, that&apos;s private to the account holder and the Admin.
           What a manager <em>can</em> see is the work itself: the tasks, their statuses, the
           comments and the time logged in the projects they share.
         </P>
 
-        <H>&ldquo;I deleted an import by mistake — is the data gone?&rdquo;</H>
+        <H>&ldquo;I deleted an import by mistake, is the data gone?&rdquo;</H>
         <P>
           Deleting an import batch record doesn&apos;t delete its tasks. Deleting the tasks
           themselves is what removes them, and for members that goes through a delete request you

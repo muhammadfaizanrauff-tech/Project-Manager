@@ -104,7 +104,7 @@ function AddUserDialog({
     // discovered later.
     if (role === "admin" && organizationIds.length === 0) {
       setError(
-        "Pick at least one organization — a user outside every organization can't be assigned to projects.",
+        "Pick at least one organization, a user outside every organization can't be assigned to projects.",
       );
       return;
     }
@@ -172,7 +172,7 @@ function AddUserDialog({
                   Organizations
                   <HelpTip topic="organizations">
                     Which companies this person belongs to. It decides who can see them when
-                    staffing a project — you can change it later from Edit.
+                    staffing a project, you can change it later from Edit.
                   </HelpTip>
                 </Label>
                 <MultiSelect
@@ -642,7 +642,7 @@ export function UsersTab({
 
               {user.organizations.length === 0 ? (
                 <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                  In no organization — can&apos;t be staffed
+                  In no organization, can&apos;t be staffed
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-1">
@@ -740,7 +740,7 @@ export function UsersTab({
                   <td className="px-4 py-2.5">
                     {user.organizations.length === 0 ? (
                       <span className="text-[11px] text-amber-600 dark:text-amber-400">
-                        None — can&apos;t be staffed
+                        None, can&apos;t be staffed
                       </span>
                     ) : (
                       <span className="flex flex-wrap gap-1">

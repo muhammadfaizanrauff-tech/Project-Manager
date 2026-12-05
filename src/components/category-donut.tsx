@@ -26,7 +26,7 @@ export function CategoryDonut({
         className="flex shrink-0 items-center justify-center rounded-full border border-dashed text-[9px] text-muted-foreground"
         style={{ width: size, height: size }}
       >
-        —
+       , 
       </div>
     );
   }

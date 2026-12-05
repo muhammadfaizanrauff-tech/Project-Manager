@@ -56,7 +56,7 @@ export function ImportsTab({ batches }: { batches: ImportBatch[] }) {
           how many tasks it created. Open one to see only the tasks that came in with it.
           <HelpTip topic="import-history" className="ml-1 align-text-bottom">
             Each import is recorded as a batch, and every task it created is tagged with that
-            batch — so you can always trace a task back to the file it arrived in.
+            batch, so you can always trace a task back to the file it arrived in.
           </HelpTip>
         </>
       }
@@ -195,7 +195,7 @@ export function ImportsTab({ batches }: { batches: ImportBatch[] }) {
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">
-                    {batch.project_name ?? "—"}
+                    {batch.project_name ?? ""}
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">
                     {batch.imported_by_name ?? "Unknown"}
