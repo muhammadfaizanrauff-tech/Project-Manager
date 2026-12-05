@@ -106,6 +106,14 @@ export function SettingsTabs({
       show: isAdmin,
       count: passwordRequests.length,
     },
+  ].filter((t) => t.show);
+
+  // Kept off the main ribbon and rendered as their own row above it — with
+  // nine other tabs already filling the strip on everything but the widest
+  // screens, these two were the ones that wrapped to a second line, and that
+  // second line overlapped the content below (the per-tab action button).
+  // A second, separate TabsList can never overlap the first one.
+  const emailTabs = [
     { value: "email-templates", label: "Email Templates", icon: Mail, show: isAdmin, count: 0 },
     { value: "email-inbox", label: "Email Inbox", icon: Inbox, show: isAdmin, count: 0 },
   ].filter((t) => t.show);
@@ -123,7 +131,7 @@ export function SettingsTabs({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {tabs.map((t) => (
+            {[...tabs, ...emailTabs].map((t) => (
               <SelectItem key={t.value} value={t.value}>
                 {t.count > 0 ? `${t.label} (${t.count})` : t.label}
               </SelectItem>
@@ -132,15 +140,17 @@ export function SettingsTabs({
         </Select>
       </div>
 
-      {/* group-data-horizontal/tabs:!h-auto: the primitive sets a fixed h-8
-          through that same variant, and tailwind-merge doesn't reliably treat
-          an arbitrary group-name variant as the same class group across both
-          utilities, so an unprefixed-important h-auto can lose the conflict
-          and leave the box pinned at 32px. The `!` forces it to win in the
-          generated CSS regardless of source order. Without it, the wrapped
-          second row (which is where "Email Templates" / "Email Inbox" land)
-          overflows below the 32px box and sits on top of whatever renders
-          next, such as the per-tab "New organization" button. */}
+      {emailTabs.length > 0 && (
+        <TabsList className="mb-2 hidden w-full max-w-full justify-start gap-1 bg-muted/60 p-1 sm:flex">
+          {emailTabs.map((t) => (
+            <TabsTrigger key={t.value} value={t.value} className="gap-1.5">
+              <t.icon className="size-3.5" />
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      )}
+
       <TabsList className="hidden w-full max-w-full flex-wrap justify-start gap-1 bg-muted/60 p-1 group-data-horizontal/tabs:!h-auto sm:flex">
         {tabs.map((t) => (
           <TabsTrigger key={t.value} value={t.value} className="gap-1.5">
