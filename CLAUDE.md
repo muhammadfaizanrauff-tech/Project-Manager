@@ -78,8 +78,9 @@ Three roles (`public.app_role`: `admin` > `manager` > `member`), enforced almost
 Postgres via RLS, not in application code:
 
 - `src/proxy.ts` (edge) — redirects unauthenticated requests to `/login` for any non-public path
-  (public paths: `/`, `/login`, `/change-password`, `/auth`) and refreshes the Supabase session
-  cookie every request.
+  (public paths: `/`, `/login`, `/change-password`, `/auth`, `/api/cron`, the last one because it's
+  called by an outside scheduler with no signed-in user, guarded by its own `CRON_SECRET` check
+  instead) and refreshes the Supabase session cookie every request.
 - `src/lib/supabase/{server,client,middleware,service}.ts` — four distinct Supabase client
   constructors, each for a specific context:
   - `server.ts` — Server Components/Actions, cookie-bound, respects RLS as the calling user.

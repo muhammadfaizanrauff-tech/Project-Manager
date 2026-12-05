@@ -2,7 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ACTIVE_SESSION_COOKIE, activeSessionCookieOptions } from "./session-marker";
 
-const PUBLIC_PATHS = ["/login", "/change-password", "/auth"];
+// /api/cron has no signed-in user at all — it's called by an outside
+// scheduler (see src/app/api/cron/send-scheduled-emails/route.ts), which
+// guards itself with its own CRON_SECRET check rather than a session, so it
+// has to be let through here or every call would get redirected to /login.
+const PUBLIC_PATHS = ["/login", "/change-password", "/auth", "/api/cron"];
 
 function isPublicPath(pathname: string) {
   if (pathname === "/") return true;
