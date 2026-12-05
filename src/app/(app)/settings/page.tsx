@@ -2,11 +2,13 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { HelpTip } from "@/components/help-tip";
 import { listMyAudit } from "@/lib/audit";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth";
+import { listEmailTemplates } from "@/lib/email-templates";
 import { listImportBatches } from "@/lib/imports";
 import { listOrganizationsWithMembers } from "@/lib/organizations";
 import { createClient } from "@/lib/supabase/server";
 import { listManagedUsers } from "@/lib/users-admin";
 import type { DeleteRequestRow } from "./delete-requests-tab";
+import { listEmailLog } from "./email-actions";
 import type { PasswordRequestRow } from "./password-requests-tab";
 import { SettingsTabs } from "./settings-tabs";
 
@@ -26,6 +28,8 @@ export default async function SettingsPage() {
     organizations,
     importBatches,
     auditEntries,
+    emailTemplates,
+    emailLog,
   ] = await Promise.all([
     isStaff && user
       ? listManagedUsers(user.id, role as "admin" | "manager")
@@ -56,6 +60,8 @@ export default async function SettingsPage() {
     isStaff ? listImportBatches() : Promise.resolve([]),
     // Everyone's own activity — RLS keeps this to the caller's own rows.
     listMyAudit(),
+    role === "admin" ? listEmailTemplates() : Promise.resolve([]),
+    role === "admin" ? listEmailLog() : Promise.resolve([]),
   ]);
 
   return (
@@ -87,6 +93,8 @@ export default async function SettingsPage() {
         organizations={organizations}
         importBatches={importBatches}
         auditEntries={auditEntries}
+        emailTemplates={emailTemplates}
+        emailLog={emailLog}
       />
     </div>
   );

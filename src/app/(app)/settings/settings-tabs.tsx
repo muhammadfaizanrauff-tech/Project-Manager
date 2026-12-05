@@ -5,7 +5,9 @@ import {
   Activity,
   Building2,
   FileUp,
+  Inbox,
   KeyRound,
+  Mail,
   Palette,
   Trash2,
   User,
@@ -22,11 +24,15 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AuditEntry } from "@/lib/audit-labels";
+import type { EmailTemplateRow } from "@/lib/email-templates";
 import type { ImportBatch } from "@/lib/imports";
 import type { OrganizationDetail } from "@/lib/organizations";
 import type { ManagedUser } from "@/lib/users-admin";
 import { ActivityTab } from "./activity-tab";
 import { DeleteRequestsTab, type DeleteRequestRow } from "./delete-requests-tab";
+import type { EmailLogRow } from "./email-actions";
+import { EmailInboxTab } from "./email-inbox-tab";
+import { EmailTemplatesTab } from "./email-templates-tab";
 import { ImportsTab } from "./imports-tab";
 import { MeetingLinksTab } from "./meeting-links-tab";
 import { OrganizationsTab } from "./organizations-tab";
@@ -47,6 +53,8 @@ export function SettingsTabs({
   organizations,
   importBatches,
   auditEntries,
+  emailTemplates,
+  emailLog,
 }: {
   role: string;
   currentUserId: string;
@@ -59,6 +67,8 @@ export function SettingsTabs({
   organizations: OrganizationDetail[];
   importBatches: ImportBatch[];
   auditEntries: AuditEntry[];
+  emailTemplates: EmailTemplateRow[];
+  emailLog: EmailLogRow[];
 }) {
   const canManageUsers = role === "admin" || role === "manager";
   const isAdmin = role === "admin";
@@ -96,6 +106,8 @@ export function SettingsTabs({
       show: isAdmin,
       count: passwordRequests.length,
     },
+    { value: "email-templates", label: "Email Templates", icon: Mail, show: isAdmin, count: 0 },
+    { value: "email-inbox", label: "Email Inbox", icon: Inbox, show: isAdmin, count: 0 },
   ].filter((t) => t.show);
 
   return (
@@ -199,6 +211,18 @@ export function SettingsTabs({
       <TabsContent value="meetings" className="pt-4">
         <MeetingLinksTab links={meetingLinks} canManage={canManageUsers} />
       </TabsContent>
+
+      {isAdmin && (
+        <TabsContent value="email-templates" className="pt-4">
+          <EmailTemplatesTab templates={emailTemplates} />
+        </TabsContent>
+      )}
+
+      {isAdmin && (
+        <TabsContent value="email-inbox" className="pt-4">
+          <EmailInboxTab entries={emailLog} />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }

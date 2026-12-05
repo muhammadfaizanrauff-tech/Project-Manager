@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { recordAudit } from "@/lib/audit";
 import { getCurrentProfile } from "@/lib/auth";
+import { notifyAddedToOrganization } from "@/lib/email";
 import { ORG_LOGO_BUCKET, uploadPublicImage } from "@/lib/storage";
+import { DEFAULT_TIMEZONE } from "@/lib/timezone";
 import { createServiceClient } from "@/lib/supabase/service";
 
 /**
@@ -26,6 +28,7 @@ function readOrgForm(formData: FormData) {
   return {
     name: String(formData.get("name") ?? "").trim(),
     description: String(formData.get("description") ?? "").trim(),
+    timezone: String(formData.get("timezone") ?? "").trim(),
     logo: formData.get("logo"),
   };
 }
@@ -51,6 +54,7 @@ export async function createOrganization(formData: FormData) {
     .insert({
       name,
       description: input.description || null,
+      timezone: input.timezone || DEFAULT_TIMEZONE,
       logo_url: logoUrl,
       created_by: admin.id,
     })
@@ -108,6 +112,7 @@ export async function updateOrganization(formData: FormData) {
     .update({
       name,
       description: input.description || null,
+      timezone: input.timezone || DEFAULT_TIMEZONE,
       ...(logoUrl !== undefined ? { logo_url: logoUrl } : {}),
     })
     .eq("id", id);
@@ -189,6 +194,9 @@ export async function setOrganizationMembers(orgId: string, userIds: string[]) {
       .from("organization_members")
       .insert(toAdd.map((userId) => ({ org_id: orgId, user_id: userId })));
     if (error) return { error: error.message };
+    for (const userId of toAdd) {
+      void notifyAddedToOrganization({ userId, organizationId: orgId });
+    }
   }
   if (toRemove.length > 0) {
     const { error } = await service

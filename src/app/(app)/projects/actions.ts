@@ -202,7 +202,7 @@ export async function createProject(
     await supabase.from("project_members").insert(memberRows);
     await Promise.all(
       memberRows.map((row) =>
-        notifyProjectAssigned({ userId: row.user_id, projectName: name }),
+        notifyProjectAssigned({ userId: row.user_id, projectId: project.id }),
       ),
     );
   }
@@ -214,7 +214,7 @@ export async function createProject(
     await Promise.all(
       managerIds
         .filter((id) => !memberIds.includes(id))
-        .map((userId) => notifyProjectAssigned({ userId, projectName: name })),
+        .map((userId) => notifyProjectAssigned({ userId, projectId: project.id })),
     );
   }
 
@@ -377,7 +377,7 @@ export async function updateProject(
     );
     if (newlyAssigned.length > 0) {
       await Promise.all(
-        newlyAssigned.map((userId) => notifyProjectAssigned({ userId, projectName: name })),
+        newlyAssigned.map((userId) => notifyProjectAssigned({ userId, projectId })),
       );
       void publishEvent({
         projectId,

@@ -63,6 +63,7 @@ export function NewTaskDialog({
   const [priority, setPriority] = useState<"high" | "medium" | "low">("medium");
   const [statusId, setStatusId] = useState<string>(NO_STATUS);
   const [dueDate, setDueDate] = useState("");
+  const [dueTime, setDueTime] = useState("");
   const [assigneeId, setAssigneeId] = useState<string>(UNASSIGNED);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -73,6 +74,7 @@ export function NewTaskDialog({
     setPriority("medium");
     setStatusId(NO_STATUS);
     setDueDate("");
+    setDueTime("");
     setAssigneeId(UNASSIGNED);
     setError(null);
   }
@@ -80,6 +82,10 @@ export function NewTaskDialog({
   function submit() {
     const trimmed = name.trim();
     if (!trimmed || pending) return;
+    if (dueDate && !dueTime) {
+      setError("Give the task a due time, so due date reminders know when to count down from.");
+      return;
+    }
     setError(null);
 
     startTransition(async () => {
@@ -88,6 +94,7 @@ export function NewTaskDialog({
         priority,
         status_id: statusId === NO_STATUS ? null : statusId,
         due_date: dueDate || null,
+        due_time: dueDate ? dueTime : null,
         assignee_id: assigneeId === UNASSIGNED ? null : assigneeId,
       });
       if (result.error) {
@@ -184,6 +191,17 @@ export function NewTaskDialog({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="new-task-due-time">Due time</Label>
+              <Input
+                id="new-task-due-time"
+                type="time"
+                value={dueTime}
+                onChange={(e) => setDueTime(e.target.value)}
+                disabled={!dueDate}
               />
             </div>
 

@@ -9,6 +9,7 @@ import {
   notifyTaskAssigned,
 } from "@/lib/email";
 import { projectLeads, publishEvent } from "@/lib/notifications";
+import { queueDueReminders, queueTaskEditedDigest } from "@/lib/scheduled-emails";
 
 const NOTIFY_STATUS_LABELS = new Set(["Waiting for Feedback", "Feedback Asked"]);
 
@@ -174,6 +175,7 @@ export type NewTaskDetails = Partial<{
   priority: "high" | "medium" | "low";
   status_id: string | null;
   due_date: string | null;
+  due_time: string | null;
   assignee_id: string | null;
 }>;
 
@@ -207,7 +209,7 @@ export async function createTask(
       ...details,
     })
     .select(
-      "id, project_id, category_id, serial_no, name, description, priority, status_id, due_date, assignee_id, position, created_by, created_at, updated_at, estimate_minutes, recurrence, import_batch_id",
+      "id, project_id, category_id, serial_no, name, description, priority, status_id, due_date, due_time, assignee_id, position, created_by, created_at, updated_at, estimate_minutes, recurrence, import_batch_id",
     )
     .single();
 
@@ -226,6 +228,10 @@ export async function createTask(
   // created straight onto someone's plate has to reach them too.
   if (details.assignee_id) {
     void notifyNewAssignment(projectId, data.id, name, details.assignee_id);
+  }
+
+  if (details.due_date) {
+    void queueDueReminders(data.id);
   }
 
   revalidatePath(`/projects/${projectId}`);
@@ -247,12 +253,7 @@ async function notifyNewAssignment(
   ]);
   if (!project) return;
 
-  await notifyTaskAssigned({
-    assigneeId,
-    taskName,
-    projectName: project.name,
-    projectId,
-  });
+  await notifyTaskAssigned({ assigneeId, taskId });
 
   await publishEvent({
     projectId,
@@ -273,6 +274,7 @@ export type TaskPatch = Partial<{
   priority: "high" | "medium" | "low";
   status_id: string | null;
   due_date: string | null;
+  due_time: string | null;
   category_id: string | null;
   position: number;
   assignee_id: string | null;
@@ -288,7 +290,7 @@ export async function updateTask(
   const { data: before } = await supabase
     .from("tasks")
     .select(
-      "name, assignee_id, status_id, recurrence, due_date, category_id, description, priority, created_by",
+      "name, assignee_id, status_id, recurrence, due_date, due_time, category_id, description, priority, created_by",
     )
     .eq("id", taskId)
     .single();
@@ -301,9 +303,26 @@ export async function updateTask(
     void handleTaskNotifications(projectId, taskId, before, patch);
     void handleRecurrence(projectId, taskId, before, patch);
     void handleTaskAudit(projectId, taskId, before, patch);
+    void handleTaskEditedDigest(taskId, patch);
+
+    if ("due_date" in patch || "due_time" in patch) {
+      void queueDueReminders(taskId);
+    }
   }
 
   return { ok: true };
+}
+
+/**
+ * Any edit at all (not just assignee or status) gets one summary email 15
+ * minutes after the last change, instead of one email per field per save —
+ * queueTaskEditedDigest replaces any still pending row for this task, so five
+ * quick edits in a row collapse into the single email the last one schedules.
+ */
+async function handleTaskEditedDigest(taskId: string, patch: TaskPatch) {
+  if (Object.keys(patch).length === 0) return;
+  const who = await actor();
+  void queueTaskEditedDigest(taskId, who.name);
 }
 
 /**
@@ -379,19 +398,13 @@ async function handleTaskNotifications(
   const who = await actor();
 
   if (assigneeChanged && patch.assignee_id) {
-    await notifyTaskAssigned({
-      assigneeId: patch.assignee_id,
-      taskName,
-      projectName: project.name,
-      projectId,
-    });
+    await notifyTaskAssigned({ assigneeId: patch.assignee_id, taskId });
     const managerId = project.manager_id ?? project.created_by;
     if (managerId && managerId !== patch.assignee_id) {
       await notifyManagerOfAssignment({
         managerId,
+        taskId,
         assigneeName: assignee?.full_name ?? "a team member",
-        taskName,
-        projectName: project.name,
       });
     }
 
@@ -418,12 +431,7 @@ async function handleTaskNotifications(
     if (NOTIFY_STATUS_LABELS.has(status.label)) {
       const recipientId = project.manager_id ?? project.created_by;
       if (recipientId) {
-        await notifyStatusChange({
-          recipientId,
-          taskName,
-          projectName: project.name,
-          statusLabel: status.label,
-        });
+        await notifyStatusChange({ recipientId, taskId });
       }
     }
 
@@ -627,6 +635,13 @@ export async function bulkUpdateTasks(
     projectId,
     meta: { count: taskIds.length, fields: Object.keys(patch) },
   });
+
+  for (const taskId of taskIds) {
+    void queueTaskEditedDigest(taskId, who.name);
+    if ("due_date" in patch || "due_time" in patch) {
+      void queueDueReminders(taskId);
+    }
+  }
 
   revalidatePath(`/projects/${projectId}`);
   return { ok: true };

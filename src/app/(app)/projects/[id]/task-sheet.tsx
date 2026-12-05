@@ -224,27 +224,42 @@ export function TaskSheet({
                   <Input
                     type="date"
                     defaultValue={task.due_date ?? ""}
-                    onChange={(e) => save({ due_date: e.target.value || null })}
+                    onChange={(e) =>
+                      save({
+                        due_date: e.target.value || null,
+                        ...(e.target.value ? {} : { due_time: null }),
+                      })
+                    }
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label>Assignee</Label>
-                  <Select
-                    value={task.assignee_id ?? undefined}
-                    onValueChange={(v) => save({ assignee_id: v })}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Unassigned" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {members.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
-                          {m.full_name || "Unnamed"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Due time</Label>
+                  <Input
+                    type="time"
+                    defaultValue={task.due_time ?? ""}
+                    disabled={!task.due_date}
+                    onChange={(e) => save({ due_time: e.target.value || null })}
+                  />
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label>Assignee</Label>
+                <Select
+                  value={task.assignee_id ?? undefined}
+                  onValueChange={(v) => save({ assignee_id: v })}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Unassigned" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {members.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.full_name || "Unnamed"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex flex-col gap-1.5">

@@ -42,7 +42,8 @@ export type AuditAction =
   | "organization.update"
   | "organization.delete"
   | "auth.impersonate_start"
-  | "auth.impersonate_end";
+  | "auth.impersonate_end"
+  | "email_template.update";
 
 export type AuditEntry = {
   id: string;
@@ -98,6 +99,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "organization.delete": "Deleted an organization",
   "auth.impersonate_start": "Switched into an account",
   "auth.impersonate_end": "Left a switched account",
+  "email_template.update": "Edited an email template",
 };
 
 /** Broad grouping used to colour-code and filter the Activity view. */
@@ -107,7 +109,8 @@ export function auditCategory(action: string): "create" | "update" | "delete" | 
     action.startsWith("user.") ||
     action.startsWith("organization.") ||
     action.startsWith("password.") ||
-    action.startsWith("auth.")
+    action.startsWith("auth.") ||
+    action.startsWith("email_template.")
   ) {
     return "admin";
   }

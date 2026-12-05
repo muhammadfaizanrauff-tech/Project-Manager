@@ -19,6 +19,7 @@ export type TaskRecord = {
   priority: "high" | "medium" | "low";
   status_id: string | null;
   due_date: string | null;
+  due_time: string | null;
   assignee_id: string | null;
   position: number;
   created_by: string | null;
@@ -69,7 +70,7 @@ export async function getProjectWorkspaceData(
     supabase
       .from("tasks")
       .select(
-        "id, project_id, category_id, serial_no, name, description, priority, status_id, due_date, assignee_id, position, created_by, created_at, updated_at, estimate_minutes, recurrence, import_batch_id",
+        "id, project_id, category_id, serial_no, name, description, priority, status_id, due_date, due_time, assignee_id, position, created_by, created_at, updated_at, estimate_minutes, recurrence, import_batch_id",
       )
       .eq("project_id", projectId)
       .order("position", { ascending: true }),

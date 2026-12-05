@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { recordAudit } from "@/lib/audit";
 import { getCurrentProfile, getCurrentUser } from "@/lib/auth";
 import { decryptPassword, encryptPassword } from "@/lib/crypto";
+import { notifyAddedToOrganization, notifyWelcomeUser } from "@/lib/email";
 import { orgIdsForUser } from "@/lib/organizations";
 import { AVATAR_BUCKET, uploadPublicImage } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -77,6 +78,8 @@ export async function createManagedUser(input: {
       .from("organization_members")
       .insert(orgIds.map((orgId) => ({ org_id: orgId, user_id: data.user.id })));
   }
+
+  void notifyWelcomeUser({ userId: data.user.id, organizationId: orgIds[0] ?? null, role });
 
   void recordAudit({
     actorId: actor.id,
@@ -217,6 +220,9 @@ export async function updateManagedUser(formData: FormData) {
         await service
           .from("organization_members")
           .insert(toAdd.map((orgId) => ({ org_id: orgId, user_id: userId })));
+        for (const orgId of toAdd) {
+          void notifyAddedToOrganization({ userId, organizationId: orgId });
+        }
       }
       if (toRemove.length > 0) {
         await service

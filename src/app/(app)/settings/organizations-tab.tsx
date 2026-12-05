@@ -28,11 +28,19 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { HelpTip } from "@/components/help-tip";
 import { MultiSelect, type MultiSelectOption } from "@/components/multi-select";
 import { SettingsSection } from "./settings-section";
 import type { OrganizationDetail } from "@/lib/organizations";
+import { COMMON_TIMEZONES, DEFAULT_TIMEZONE } from "@/lib/timezone";
 import {
   createOrganization,
   deleteOrganization,
@@ -50,12 +58,19 @@ function OrgFormDialog({
 }: {
   trigger: React.ReactNode;
   title: string;
-  initial?: { id?: string; name: string; description: string; logoUrl: string | null };
+  initial?: {
+    id?: string;
+    name: string;
+    description: string;
+    logoUrl: string | null;
+    timezone?: string;
+  };
   onSubmit: (formData: FormData) => Promise<{ error?: string }>;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [timezone, setTimezone] = useState(initial?.timezone ?? DEFAULT_TIMEZONE);
   // null = show the existing logo (or the placeholder); a string = a freshly
   // picked file being previewed; "" = the user explicitly cleared it.
   const [logoPreview, setLogoPreview] = useState<string | null>(initial?.logoUrl ?? null);
@@ -77,6 +92,7 @@ function OrgFormDialog({
     if (initial?.id) formData.set("id", initial.id);
     formData.set("name", name);
     formData.set("description", description);
+    formData.set("timezone", timezone);
     if (removeLogo) formData.set("removeLogo", "1");
     const file = fileRef.current?.files?.[0];
     if (file) formData.set("logo", file);
@@ -157,6 +173,27 @@ function OrgFormDialog({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What this company or business unit covers."
             />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label className="flex items-center gap-1.5">
+              Timezone
+              <HelpTip topic="organizations">
+                Every date shown to this organization, including every email, uses this
+                timezone. Defaults to Pakistan time, but each organization picks its own.
+              </HelpTip>
+            </Label>
+            <Select value={timezone} onValueChange={(v) => v && setTimezone(String(v))}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COMMON_TIMEZONES.map((tz) => (
+                  <SelectItem key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           {error && (
             <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -374,6 +411,7 @@ export function OrganizationsTab({
                     name: org.name,
                     description: org.description ?? "",
                     logoUrl: org.logo_url,
+                    timezone: org.timezone,
                   }}
                   trigger={
                     <button
