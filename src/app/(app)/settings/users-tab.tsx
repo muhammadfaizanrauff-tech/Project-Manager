@@ -51,8 +51,14 @@ export type OrgOption = { id: string; name: string };
 
 function RoleBadge({ role }: { role: string }) {
   const styles: Record<string, string> = {
+    // DESIGN.md §3 permits semantic colours for category distinction, but the
+    // "manager" badge sits next to primary buttons constantly, and leaving it
+    // blue dropped a stray accent into every people picker. Aligning it with
+    // brand teal keeps the three roles distinguishable while reading as one
+    // product. Admin stays violet, member stays slate — both are rare enough
+    // not to compete with the teal identity.
     admin: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
-    manager: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+    manager: "bg-secondary text-secondary-foreground",
     member: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300",
   };
   return (

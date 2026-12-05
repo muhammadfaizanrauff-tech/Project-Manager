@@ -4,14 +4,39 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ───────────────────────────────────────────────────────────────────────────
+   Teal & Mint product experience — see DESIGN.md.
+
+   One token system, two consumers:
+   - `@theme inline` below feeds Tailwind/shadcn utilities (bg-primary,
+     text-muted-foreground, rounded-lg …). Every shadcn component in the app
+     reads these, so repainting `:root` repaints the whole product.
+   - `--ds-*` tokens are the DESIGN.md design-system values that have no
+     Tailwind equivalent (shell radii, motion curves, gradients, layout maxima).
+     They are prefixed so they can never collide with the Tailwind theme scale —
+     DESIGN.md's `--radius-sm: 12px` would otherwise fight shadcn's
+     `--radius-sm: calc(var(--radius) * .6)`. There is exactly one definition of
+     each value; nothing is declared twice.
+   ─────────────────────────────────────────────────────────────────────────── */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* Inter, everywhere. Headings are the same face at a heavier weight and
+     tighter tracking — DESIGN.md §4 forbids a second display face. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  /* Notion sets one family for body and headings alike — headings are the same
-     face at a heavier weight and tighter tracking, not a second typeface. */
   --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Brand scale, exposed as utilities (bg-brand, text-forest, border-sage …). */
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-mint: var(--mint);
+  --color-sage: var(--sage);
+  --color-forest: var(--forest);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,83 +75,169 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Notion. White paper, near-black ink (#37352f — warm, never pure black), one
-   blue accent (#2383e2) used only for what you can act on, and grey for
-   everything else. Values are Notion's own, kept as hex so they can be checked
-   against the product rather than reverse-engineered from oklch.
-   Two rules the tokens encode, and the reason the UI reads as Notion:
-   - `--accent` is a *grey*, not a colour. In shadcn it paints every hover, and
-     Notion's hovers are grey — a coloured hover is the fastest way to lose the
-     look. The blue lives in `--primary` (buttons, links, active input rings).
-   - `--radius` is 6px, so nothing rounds into a pill by default. */
+/* ── Light theme (the default; DESIGN.md is a light-first system) ───────────
+   The eight brand colours are the only source of hue. Gradients, tints and
+   shadows are derived from them; `--destructive` stays a true red because
+   DESIGN.md §3 forbids repurposing brand teal for destructive actions and
+   ranks usability above palette purity. */
 :root {
+  color-scheme: light;
+
+  /* The eight mandated brand colours — the single source of truth. */
+  --brand: #009983;
+  --brand-deep: #006f61;
+  --ink: #071120;
+  --slate: #485a66;
+  --mint: #eaf7f3;
+  --sage: #deeee8;
+  --forest: #073c33;
+
+  /* shadcn surface mapping. App content is white on a pale mint canvas. */
   --background: #ffffff;
-  --foreground: #37352f;
+  --foreground: var(--ink);
   --card: #ffffff;
-  --card-foreground: #37352f;
+  --card-foreground: var(--ink);
   --popover: #ffffff;
-  --popover-foreground: #37352f;
-  --primary: #2383e2;
+  --popover-foreground: var(--ink);
+  /* Deep teal, not brand teal: white labels on #009983 miss AA 4.5:1. */
+  --primary: var(--brand-deep);
   --primary-foreground: #ffffff;
-  --secondary: #f1f1ef;
-  --secondary-foreground: #37352f;
-  --muted: #f7f7f5;
-  --muted-foreground: #787774;
-  --accent: #efefee;
-  --accent-foreground: #37352f;
-  --destructive: #eb5757;
-  --border: #e9e9e7;
-  --input: #e0e0de;
-  --ring: rgb(35 131 226 / 40%);
-  /* Notion's tag palette, in the order a board tends to need them. */
-  --chart-1: #2383e2;
-  --chart-2: #d9730d;
-  --chart-3: #448361;
+  --secondary: var(--mint);
+  --secondary-foreground: var(--forest);
+  --muted: #f3faf8;
+  --muted-foreground: var(--slate);
+  /* Hover/selected tint. DESIGN.md §5.2 asks for mint-tinted active rows. */
+  --accent: var(--mint);
+  --accent-foreground: var(--forest);
+  --destructive: #d1453b;
+  --border: rgb(7 60 51 / 12%);
+  --input: rgb(7 60 51 / 20%);
+  --control-border: rgb(7 60 51 / 48%);
+  --ring: rgb(0 111 97 / 45%);
+
+  /* Charts: teal family first, then hues that stay distinguishable for
+     deuteranopia. Series also carry labels/markers — never colour alone. */
+  --chart-1: #006f61;
+  --chart-2: #009983;
+  --chart-3: #d9730d;
   --chart-4: #6940a5;
-  --chart-5: #c14c8a;
-  --radius: 0.375rem;
-  --sidebar: #f7f7f5;
-  --sidebar-foreground: #37352f;
-  --sidebar-primary: #2383e2;
+  --chart-5: #0b6e99;
+
+  /* 10px: app-mode radius per DESIGN.md §7 ("10–12px or existing pattern"). */
+  --radius: 0.625rem;
+
+  --sidebar: #f4fbf9;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--brand-deep);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e8e6;
-  --sidebar-accent-foreground: #37352f;
-  --sidebar-border: #e9e9e7;
-  --sidebar-ring: rgb(35 131 226 / 40%);
+  --sidebar-accent: var(--mint);
+  --sidebar-accent-foreground: var(--forest);
+  --sidebar-border: rgb(7 60 51 / 10%);
+  --sidebar-ring: rgb(0 111 97 / 45%);
+
+  /* ── DESIGN-SYSTEM tokens (no Tailwind equivalent) ── */
+  --ds-page-bg: var(--sage);
+  --ds-surface-soft: var(--mint);
+
+  --ds-shadow-xs: 0 2px 8px rgb(7 17 32 / 3.5%);
+  --ds-shadow-sm: 0 8px 24px rgb(7 17 32 / 5.5%);
+  --ds-shadow-md: 0 16px 48px rgb(7 60 51 / 10%);
+  --ds-shadow-float: 0 12px 34px rgb(7 60 51 / 12%);
+
+  --ds-radius-xs: 8px;
+  --ds-radius-sm: 12px;
+  --ds-radius-md: 16px;
+  --ds-radius-lg: 24px;
+  --ds-radius-xl: 32px;
+  --ds-radius-2xl: 44px;
+  --ds-radius-pill: 999px;
+
+  --ds-page-max: 1600px;
+  --ds-content-max: 1320px;
+  --ds-outer-gutter: clamp(12px, 3vw, 48px);
+  --ds-section-pad: clamp(24px, 5vw, 80px);
+  --ds-grid-gap: clamp(16px, 2vw, 28px);
+
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ds-duration-fast: 160ms;
+  --ds-duration-base: 240ms;
+  --ds-duration-slow: 420ms;
+  --ds-duration-reveal: 680ms;
+
+  --ds-gradient-button: linear-gradient(130deg, #073c33 0%, #006f61 100%);
+  --ds-gradient-soft: radial-gradient(ellipse at 15% 15%, #ffffff 0%, transparent 58%),
+    linear-gradient(135deg, #deeee8, #eaf7f3);
+  --ds-gradient-hero: radial-gradient(ellipse at 92% 5%, rgb(0 153 131 / 45%), transparent 55%),
+    linear-gradient(135deg, #073c33 5%, #006f61 75%, #073c33 100%);
+  --ds-gradient-footer: radial-gradient(ellipse at 0% 0%, rgb(0 153 131 / 30%), transparent 45%), #073c33;
 }
 
+/* ── Dark theme ────────────────────────────────────────────────────────────
+   DESIGN.md §3.2 is light-first, but the product ships a working theme toggle
+   and §3 requires preserving it with a *compatible* mapping rather than
+   deleting it. So: the same teal identity, re-grounded on forest-ink surfaces.
+   `--primary` lifts to a brighter teal because deep teal on a dark surface
+   loses the contrast that makes it readable. */
 .dark {
-  --background: #191919;
-  --foreground: #d4d4d4;
-  --card: #202020;
-  --card-foreground: #d4d4d4;
-  --popover: #252525;
-  --popover-foreground: #d4d4d4;
-  --primary: #2383e2;
-  --primary-foreground: #ffffff;
-  --secondary: #2f2f2f;
-  --secondary-foreground: #d4d4d4;
-  --muted: #202020;
-  --muted-foreground: #9b9b9b;
-  --accent: #2f2f2f;
-  --accent-foreground: #ffffff;
-  --destructive: #ff7369;
-  --border: #2f2f2f;
-  --input: #373737;
-  --ring: rgb(35 131 226 / 45%);
-  --chart-1: #529cca;
-  --chart-2: #ffa344;
-  --chart-3: #4dab9a;
+  color-scheme: dark;
+
+  --brand: #2dbfa5;
+  --brand-deep: #4ad3b8;
+  --ink: #e8f2ef;
+  --slate: #a3bab3;
+  --mint: #122b26;
+  --sage: #0d201c;
+  --forest: #05100e;
+
+  --background: #071210;
+  --foreground: #e8f2ef;
+  --card: #0c1a17;
+  --card-foreground: #e8f2ef;
+  --popover: #10211d;
+  --popover-foreground: #e8f2ef;
+  --primary: #2dbfa5;
+  --primary-foreground: #04130f;
+  --secondary: #16302a;
+  --secondary-foreground: #d8ebe6;
+  --muted: #0f1f1b;
+  --muted-foreground: #9db3ac;
+  --accent: #16302a;
+  --accent-foreground: #d8ebe6;
+  --destructive: #ff6b5e;
+  --border: rgb(173 230 216 / 14%);
+  --input: rgb(173 230 216 / 22%);
+  --control-border: rgb(173 230 216 / 42%);
+  --ring: rgb(45 191 165 / 50%);
+
+  --chart-1: #2dbfa5;
+  --chart-2: #6fe0c8;
+  --chart-3: #ffa344;
   --chart-4: #9a6dd7;
-  --chart-5: #e255a1;
-  --sidebar: #202020;
-  --sidebar-foreground: #d4d4d4;
-  --sidebar-primary: #529cca;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2f2f2f;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2f2f2f;
-  --sidebar-ring: rgb(35 131 226 / 45%);
+  --chart-5: #5aa9d6;
+
+  --sidebar: #0a1714;
+  --sidebar-foreground: #e8f2ef;
+  --sidebar-primary: #2dbfa5;
+  --sidebar-primary-foreground: #04130f;
+  --sidebar-accent: #16302a;
+  --sidebar-accent-foreground: #d8ebe6;
+  --sidebar-border: rgb(173 230 216 / 12%);
+  --sidebar-ring: rgb(45 191 165 / 50%);
+
+  --ds-page-bg: #050f0d;
+  --ds-surface-soft: #122b26;
+
+  --ds-shadow-xs: 0 2px 8px rgb(0 0 0 / 40%);
+  --ds-shadow-sm: 0 8px 24px rgb(0 0 0 / 45%);
+  --ds-shadow-md: 0 16px 48px rgb(0 0 0 / 50%);
+  --ds-shadow-float: 0 12px 34px rgb(0 0 0 / 55%);
+
+  --ds-gradient-soft: radial-gradient(ellipse at 15% 15%, rgb(45 191 165 / 12%) 0%, transparent 58%),
+    linear-gradient(135deg, #0d201c, #122b26);
+  --ds-gradient-hero: radial-gradient(ellipse at 92% 5%, rgb(45 191 165 / 35%), transparent 55%),
+    linear-gradient(135deg, #04130f 5%, #0b3a32 75%, #04130f 100%);
+  --ds-gradient-footer: radial-gradient(ellipse at 0% 0%, rgb(45 191 165 / 22%), transparent 45%), #061714;
 }
 
 @layer base {
@@ -138,24 +249,35 @@
   }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
   }
   ::selection {
-    @apply bg-primary/25 text-foreground;
+    @apply bg-primary/20 text-foreground;
   }
-  /* Notion's headings: same face as the body, semibold, tracking pulled in
-     slightly. The weight is what separates them, not the typeface. */
-  h1, h2, h3, h4 {
+
+  /* Inter at a heavier weight with tracking pulled in — DESIGN.md §4. */
+  h1,
+  h2,
+  h3,
+  h4 {
     @apply font-heading font-semibold;
-    letter-spacing: -0.011em;
-    /* Stops a two-line page title from leaving one orphan word on line two. */
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
-  /* One focus ring for the whole app, and only for keyboard users — several
-     surfaces were relying on the browser default, which differs per engine. */
+  /* One focus ring for the whole app, keyboard users only. On dark brand
+     surfaces (`.on-dark`) it flips to white so it stays visible. */
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: #ffffff;
+  }
+
+  /* Numeric columns and animated values align instead of jittering. */
+  :where(table) {
+    font-variant-numeric: tabular-nums;
   }
 
   ::-webkit-scrollbar {
@@ -176,8 +298,8 @@
     background-clip: padding-box;
   }
 
-  /* Someone who has asked their system for less motion gets none of the
-     sidebar/tab/card animation — the layout is identical either way. */
+  /* Someone who asked their system for less motion gets none of the decorative
+     movement — the layout is identical either way, and nothing stays hidden. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -190,25 +312,176 @@
   }
 }
 
-/* Notion is a flat interface: 1px hairlines and grey hovers do the work that
-   shadows and gradients do elsewhere. The utility names below are unchanged so
-   every existing caller keeps working — what each one *paints* is now Notion's
-   answer to it. The only shadows in the product are the two Notion actually
-   uses: a 1px lift on a raised card, and a real drop shadow on a floating
-   surface (menu, dragged card). */
+/* ── Typography primitives (DESIGN.md §4) ─────────────────────────────────── */
+@layer components {
+  .ds-hero-title {
+    font-size: clamp(40px, 5.2vw, 88px);
+    line-height: 1.06;
+    font-weight: 650;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+  }
+  .ds-section-title {
+    font-size: clamp(32px, 3.6vw, 60px);
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .ds-split-title {
+    font-size: clamp(30px, 3vw, 50px);
+    line-height: 1.14;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+  .ds-body {
+    font-size: 16px;
+    line-height: 1.65;
+    letter-spacing: -0.01em;
+    color: var(--muted-foreground);
+    max-width: 65ch;
+  }
+  .ds-body-lg {
+    font-size: 17px;
+    line-height: 1.6;
+    letter-spacing: -0.012em;
+    color: var(--muted-foreground);
+  }
+  .ds-eyebrow {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+
+  @media (max-width: 767px) {
+    .ds-hero-title {
+      font-size: clamp(36px, 8vw, 46px);
+      letter-spacing: -0.04em;
+    }
+    .ds-section-title {
+      font-size: clamp(28px, 7vw, 36px);
+      letter-spacing: -0.035em;
+    }
+  }
+}
+
 @layer utilities {
+  /* ── Layout shells (DESIGN.md §5.1) ───────────────────────────────────── */
+  .ds-canvas {
+    background: var(--ds-page-bg);
+  }
+  /* The inset white page frame on the sage canvas. Deliberately NOT
+     `overflow:hidden` — that would clip the sticky header and keyboard focus
+     rings (DESIGN.md §5.1). */
+  .ds-shell {
+    max-width: var(--ds-page-max);
+    margin-inline: auto;
+    border-radius: var(--ds-radius-2xl);
+    background: var(--background);
+  }
+  .ds-content {
+    max-width: var(--ds-content-max);
+    margin-inline: auto;
+    padding-inline: var(--ds-section-pad);
+  }
+
+  /* Hero bento — the signature 1:2:1 rhythm. DOM order is centre-first so the
+     statement card leads for keyboard and screen-reader users; grid areas put
+     it back in the middle on desktop. */
+  .ds-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas: "left main right";
+    gap: var(--ds-grid-gap);
+    align-items: stretch;
+  }
+  .ds-bento-main {
+    grid-area: main;
+  }
+  .ds-bento-left {
+    grid-area: left;
+  }
+  .ds-bento-right {
+    grid-area: right;
+  }
+
+  .ds-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: var(--ds-grid-gap);
+  }
+  .ds-features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ds-grid-gap);
+  }
+
+  @media (max-width: 1023px) {
+    .ds-bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "main main"
+        "left right";
+    }
+    .ds-features {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ds-split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 767px) {
+    .ds-shell {
+      border-radius: var(--ds-radius-lg);
+    }
+    .ds-bento {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "main" "left" "right";
+    }
+    .ds-features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ── Brand surfaces ───────────────────────────────────────────────────── */
+  .ds-gradient-hero {
+    background: var(--ds-gradient-hero);
+  }
+  .ds-gradient-soft {
+    background: var(--ds-gradient-soft);
+  }
+  .ds-gradient-footer {
+    background: var(--ds-gradient-footer);
+  }
+  .ds-shadow-xs {
+    box-shadow: var(--ds-shadow-xs);
+  }
+  .ds-shadow-sm {
+    box-shadow: var(--ds-shadow-sm);
+  }
+  .ds-shadow-md {
+    box-shadow: var(--ds-shadow-md);
+  }
+  .ds-shadow-float {
+    box-shadow: var(--ds-shadow-float);
+  }
+
+  /* ── Legacy utility names, repainted ──────────────────────────────────────
+     These class names are kept because call sites across the app use them;
+     what each one *paints* is now the teal/mint answer to it. */
   .glass-panel {
     @apply bg-card;
   }
   .glass-surface {
     @apply bg-background;
   }
-  /* Was a three-colour mesh; now the barely-there wash Notion puts behind its
-     marketing and sign-in pages — visible as light, not as colour. */
+  /* The quiet mint wash behind marketing and sign-in surfaces — read as light,
+     not as colour. */
   .gradient-mesh {
     background-image:
-      radial-gradient(at 20% 0%, color-mix(in srgb, var(--primary) 7%, transparent) 0px, transparent 55%),
-      radial-gradient(at 80% 5%, color-mix(in srgb, var(--muted-foreground) 6%, transparent) 0px, transparent 45%);
+      radial-gradient(at 18% 0%, color-mix(in srgb, var(--brand) 10%, transparent) 0px, transparent 55%),
+      radial-gradient(at 82% 6%, color-mix(in srgb, var(--forest) 7%, transparent) 0px, transparent 48%);
   }
   .gradient-border {
     position: relative;
@@ -221,70 +494,63 @@
     z-index: -1;
     border-radius: inherit;
     padding: 1px;
-    background: var(--border);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 40%, transparent), var(--border));
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
   }
   .text-gradient {
-    background: linear-gradient(135deg, var(--primary), #9a6dd7);
+    background: linear-gradient(135deg, var(--brand-deep), var(--brand));
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
   }
-  /* Notion's button shadow — a hairline lift, not a glow. */
   .shadow-glow {
     box-shadow:
-      rgb(15 15 15 / 10%) 0 1px 2px,
-      rgb(15 15 15 / 6%) 0 2px 6px;
+      rgb(7 60 51 / 10%) 0 1px 2px,
+      rgb(7 60 51 / 8%) 0 2px 8px;
   }
-  /* The one surface Notion does give real depth to: something lifted off the
-     page — a menu, or a card mid-drag. */
   .notion-floating {
     box-shadow:
-      rgb(15 15 15 / 5%) 0 0 0 1px,
-      rgb(15 15 15 / 10%) 0 3px 6px,
-      rgb(15 15 15 / 20%) 0 9px 24px;
+      rgb(7 60 51 / 6%) 0 0 0 1px,
+      rgb(7 17 32 / 8%) 0 3px 6px,
+      rgb(7 17 32 / 14%) 0 9px 24px;
   }
-  /* A board card: raised at rest, floating while pointed at. The hover lives in
-     CSS rather than a `hover:` variant because these are hand-written classes,
-     not generated utilities — Tailwind can't prefix them. */
   .notion-card {
     box-shadow:
-      rgb(15 15 15 / 5%) 0 0 0 1px,
-      rgb(15 15 15 / 8%) 0 1px 2px;
-    transition: box-shadow 150ms ease;
+      rgb(7 60 51 / 6%) 0 0 0 1px,
+      rgb(7 17 32 / 6%) 0 1px 2px;
+    transition: box-shadow var(--ds-duration-base) var(--ds-ease-out);
   }
   .notion-card:hover {
     box-shadow:
-      rgb(15 15 15 / 5%) 0 0 0 1px,
-      rgb(15 15 15 / 10%) 0 2px 4px,
-      rgb(15 15 15 / 12%) 0 4px 12px;
+      rgb(0 111 97 / 14%) 0 0 0 1px,
+      rgb(7 60 51 / 8%) 0 2px 4px,
+      rgb(7 60 51 / 10%) 0 4px 12px;
   }
   .dark .notion-card {
     box-shadow:
-      rgb(255 255 255 / 8%) 0 0 0 1px,
+      rgb(173 230 216 / 10%) 0 0 0 1px,
       rgb(0 0 0 / 30%) 0 1px 2px;
   }
   .dark .notion-card:hover {
     box-shadow:
-      rgb(255 255 255 / 14%) 0 0 0 1px,
+      rgb(45 191 165 / 26%) 0 0 0 1px,
       rgb(0 0 0 / 40%) 0 2px 6px,
       rgb(0 0 0 / 40%) 0 4px 12px;
   }
   .dark .notion-floating {
     box-shadow:
-      rgb(255 255 255 / 8%) 0 0 0 1px,
+      rgb(173 230 216 / 10%) 0 0 0 1px,
       rgb(0 0 0 / 40%) 0 3px 6px,
       rgb(0 0 0 / 50%) 0 9px 24px;
   }
 
-  /* The Kanban board's horizontal scroller. The native scrollbar is hidden
-     because the board draws its own (`ScrollRail`) in a place you'd actually
-     look — directly under the columns — and two scrollbars for one axis is
-     worse than either alone. `overscroll-behavior-x` is the important half:
-     without it, swiping the board past its last column triggers the browser's
-     back gesture and leaves the project entirely. */
+  /* The Kanban board's horizontal scroller. `overscroll-behavior-x` is the
+     important half: without it, swiping past the last column triggers the
+     browser's back gesture and leaves the project entirely. */
   .board-scroll {
     scrollbar-width: none;
     overscroll-behavior-x: contain;
@@ -293,8 +559,6 @@
     display: none;
   }
 
-  /* For panels narrow enough that the 10px page scrollbar would eat their
-     padding — a board column, a drawer sub-panel. Invisible until pointed at. */
   .thin-scroll {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
@@ -318,5 +582,116 @@
   }
   .thin-scroll:hover::-webkit-scrollbar-thumb:hover {
     background-color: var(--muted-foreground);
+  }
+}
+
+/* ── Motion primitives (DESIGN.md §9.7) ────────────────────────────────────
+   Markup is visible by default; these classes are added only once an element
+   is revealed, so a JS failure or a blocked observer can never hide content. */
+@layer utilities {
+  @keyframes ds-settle-in {
+    from {
+      opacity: 0.15;
+      transform: translate3d(0, 16px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ds-ambient-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -6px, 0);
+    }
+  }
+  @keyframes ds-draw-line {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes ds-fade-in-kf {
+    from {
+      opacity: 0.15;
+      transform: translate3d(0, var(--ds-fade-y, 8px), 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ds-gradient-drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1.05);
+    }
+    50% {
+      transform: translate3d(-2%, 2%, 0) scale(1.12);
+    }
+  }
+
+  /* Page-entry fade. Pure CSS, so it needs no hydration and cannot leave
+     content stuck invisible if JS fails. */
+  .ds-fade-in {
+    animation: ds-fade-in-kf 420ms var(--ds-ease-out) both;
+    animation-delay: var(--ds-fade-delay, 0s);
+  }
+
+  .ds-reveal.is-revealed {
+    animation: ds-settle-in var(--ds-duration-reveal) var(--ds-ease-out) both;
+    animation-delay: var(--ds-stagger, 0ms);
+  }
+  /* Finite by default — no endless loop running behind the page. */
+  .ds-float.is-revealed {
+    animation: ds-ambient-float 6s var(--ds-ease-in-out) 2;
+    animation-delay: var(--ds-stagger, 0ms);
+  }
+  .ds-draw.is-revealed {
+    stroke-dasharray: 1;
+    animation: ds-draw-line 0.9s var(--ds-ease-out) both;
+    animation-delay: var(--ds-stagger, 0ms);
+  }
+  .ds-drift {
+    animation: ds-gradient-drift 16s var(--ds-ease-in-out) infinite;
+  }
+
+  .ds-interactive {
+    transition:
+      transform var(--ds-duration-base) var(--ds-ease-out),
+      box-shadow var(--ds-duration-base) var(--ds-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ds-interactive:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--ds-shadow-md);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ds-fade-in,
+    .ds-reveal,
+    .ds-reveal.is-revealed,
+    .ds-float,
+    .ds-float.is-revealed,
+    .ds-draw,
+    .ds-draw.is-revealed,
+    .ds-drift {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+      stroke-dashoffset: 0 !important;
+    }
+    .ds-interactive {
+      transition: none !important;
+    }
+    .ds-interactive:hover {
+      transform: none !important;
+    }
   }
 }
