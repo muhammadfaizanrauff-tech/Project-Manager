@@ -132,11 +132,16 @@ export function SettingsTabs({
         </Select>
       </div>
 
-      {/* group-data-horizontal/tabs:h-auto, not plain h-auto: the primitive
-          sets its height through that same variant, which outranks an
-          unprefixed utility. Without matching it the row stays 32px tall and
-          any wrapped second row overlaps whatever sits below. */}
-      <TabsList className="hidden w-full max-w-full flex-wrap justify-start gap-1 bg-muted/60 p-1 group-data-horizontal/tabs:h-auto sm:flex">
+      {/* group-data-horizontal/tabs:!h-auto: the primitive sets a fixed h-8
+          through that same variant, and tailwind-merge doesn't reliably treat
+          an arbitrary group-name variant as the same class group across both
+          utilities, so an unprefixed-important h-auto can lose the conflict
+          and leave the box pinned at 32px. The `!` forces it to win in the
+          generated CSS regardless of source order. Without it, the wrapped
+          second row (which is where "Email Templates" / "Email Inbox" land)
+          overflows below the 32px box and sits on top of whatever renders
+          next, such as the per-tab "New organization" button. */}
+      <TabsList className="hidden w-full max-w-full flex-wrap justify-start gap-1 bg-muted/60 p-1 group-data-horizontal/tabs:!h-auto sm:flex">
         {tabs.map((t) => (
           <TabsTrigger key={t.value} value={t.value} className="gap-1.5">
             <t.icon className="size-3.5" />

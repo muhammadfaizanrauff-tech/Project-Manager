@@ -159,7 +159,7 @@ export function TaskSheet({
                 same group-data variant the primitive uses — an unprefixed
                 h-auto loses to it, leaving a second row overlapping the panel
                 below. */}
-            <TabsList className="w-full max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto sm:w-fit">
+            <TabsList className="w-full max-w-full flex-wrap justify-start group-data-horizontal/tabs:!h-auto sm:w-fit">
               <TabsTrigger value="details">Details</TabsTrigger>
               <TabsTrigger value="checklist">
                 Checklist
