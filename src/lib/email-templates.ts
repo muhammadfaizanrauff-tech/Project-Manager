@@ -13,6 +13,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   "welcome_organization",
   "added_to_project",
   "task_assigned",
+  "manager_task_assigned",
   "task_edited",
   "task_due_48h",
   "task_due_24h",
@@ -55,6 +56,10 @@ const FALLBACK: Record<EmailTemplateKey, { subject: string; html: string }> = {
   task_assigned: {
     subject: "You have been assigned: {{task_name}}",
     html: "<p>Hello {{recipient_name}}, you have been assigned {{task_name}} in {{project_name}}. Status {{status}}, priority {{priority}}, due {{due_date}} ({{timezone}}).</p>",
+  },
+  manager_task_assigned: {
+    subject: "{{assignee_name}} was assigned: {{task_name}}",
+    html: "<p>Hello {{recipient_name}}, {{assignee_name}} was just assigned {{task_name}} in {{project_name}}. Status {{status}}, priority {{priority}}, due {{due_date}} ({{timezone}}).</p>",
   },
   task_edited: {
     subject: "Updated: {{task_name}}",

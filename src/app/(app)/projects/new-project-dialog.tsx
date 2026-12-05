@@ -35,6 +35,8 @@ export function NewProjectDialog({
   canAssignPeople,
   isAdmin,
   defaultOrganizationName,
+  defaultOrganizationId,
+  trigger,
 }: {
   people: AssignablePerson[];
   organizations: OrgOption[];
@@ -48,6 +50,11 @@ export function NewProjectDialog({
   isAdmin: boolean;
   /** Only set for members, who file their project without a picker. */
   defaultOrganizationName?: string | null;
+  /** Pre-selects an organization in the picker — used when this dialog is
+   *  opened from inside that organization's own workspace page. */
+  defaultOrganizationId?: string | null;
+  /** Custom trigger element, e.g. a smaller button on an organization card. */
+  trigger?: React.ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -62,10 +69,12 @@ export function NewProjectDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button className="rounded-full">
-            <Plus className="size-4" />
-            New Project
-          </Button>
+          trigger ?? (
+            <Button className="rounded-full">
+              <Plus className="size-4" />
+              New Project
+            </Button>
+          )
         }
       />
       <DialogContent className="sm:max-w-lg">
@@ -107,6 +116,7 @@ export function NewProjectDialog({
               organizations={organizations}
               people={people}
               canChooseOrganization
+              defaultOrganizationId={defaultOrganizationId}
               folders={folders}
               defaultFolderId={defaultFolderId}
               managerIds={managerIds}

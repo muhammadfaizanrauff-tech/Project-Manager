@@ -59,14 +59,101 @@ export async function getUserName(userId: string): Promise<string | null> {
   return data?.full_name ?? null;
 }
 
-function layout(title: string, body: string) {
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function chipHtml(background: string, foreground: string, label: string): string {
+  return `<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.6;background:${background};color:${foreground};white-space:nowrap;">${escapeHtml(label)}</span>`;
+}
+
+// Same hex pairs as PRIORITY_STYLES in src/components/task-chips.tsx, so a
+// priority reads the same color in the app and in an email about it.
+const PRIORITY_CHIP_STYLES: Record<string, { bg: string; fg: string; label: string }> = {
+  high: { bg: "#ffe2dd", fg: "#5d1715", label: "High" },
+  medium: { bg: "#fdecc8", fg: "#402c1b", label: "Medium" },
+  low: { bg: "#dbeddb", fg: "#1c3829", label: "Low" },
+};
+
+function priorityChip(priority: string | null): string {
+  const style = priority ? PRIORITY_CHIP_STYLES[priority.toLowerCase()] : undefined;
+  if (!style) return chipHtml("#e4e4e7", "#3f3f46", priority || "Not set");
+  return chipHtml(style.bg, style.fg, style.label);
+}
+
+// Mirrors statusChipStyle in src/components/task-chips.tsx: a 15% wash of the
+// workspace's own configured status color, with the full color as the text —
+// the status color is per-workspace, so this always matches whatever that
+// workspace picked, never a fixed palette.
+function statusChip(label: string | null, color: string | null): string {
+  if (!label) return chipHtml("#e4e4e7", "#3f3f46", "Not set");
+  const hex = color || "#6366f1";
+  return chipHtml(`${hex}26`, hex, label);
+}
+
+// A due-date reminder gets more urgent-looking the closer it is, the same way
+// an overdue project is called out in red elsewhere in the app.
+const REMINDER_STYLES: Record<"48h" | "24h" | "4h", { bg: string; fg: string; label: string }> = {
+  "48h": { bg: "#dbeafe", fg: "#1e3a8a", label: "Due in 48 hours" },
+  "24h": { bg: "#fef3c7", fg: "#78350f", label: "Due in 24 hours" },
+  "4h": { bg: "#fee2e2", fg: "#7f1d1d", label: "Due in 4 hours — urgent" },
+};
+
+function reminderBanner(kind: "48h" | "24h" | "4h"): string {
+  const style = REMINDER_STYLES[kind];
+  return `<div style="margin:0 0 16px;padding:8px 14px;border-radius:8px;background:${style.bg};color:${style.fg};font-size:13px;font-weight:600;">${style.label}</div>`;
+}
+
+/**
+ * Every templated email shares this shell: a brand bar, the subject repeated
+ * as a heading, an optional urgency banner (due-date reminders only), the
+ * template's own body, and a preheader — the one-line summary inboxes show
+ * next to the subject, hidden from the rendered email itself behind
+ * `display:none` so it never doubles as visible copy.
+ */
+function layout(title: string, body: string, preheader: string, banner?: string) {
   return `
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(preheader)}</div>
     <div style="font-family: -apple-system, Segoe UI, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #18181b;">
       <p style="font-size: 12px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #0f766e; margin: 0 0 12px;">Project Manager</p>
+      ${banner ?? ""}
       <h2 style="font-size: 18px; margin: 0 0 12px;">${title}</h2>
       <div style="font-size: 14px; line-height: 1.6; color: #3f3f46;">${body}</div>
     </div>
   `;
+}
+
+/** One short line per template, shown as the inbox preview next to the
+ *  subject — states plainly what the email is about even before it's opened. */
+function preheaderFor(key: EmailTemplateKey, vars: Record<string, string>): string {
+  switch (key) {
+    case "welcome_user":
+      return `Your account under ${vars.organization_name ?? "Project Manager"} is ready.`;
+    case "welcome_organization":
+      return `You're now part of ${vars.organization_name ?? "an organization"}.`;
+    case "added_to_project":
+      return `You've been added to the project ${vars.project_name ?? ""}.`;
+    case "task_assigned":
+      return `${vars.task_name ?? "A task"} in ${vars.project_name ?? ""} is now yours.`;
+    case "manager_task_assigned":
+      return `${vars.assignee_name ?? "A teammate"} was assigned ${vars.task_name ?? "a task"} in ${vars.project_name ?? ""}.`;
+    case "task_edited":
+      return `${vars.task_name ?? "A task"} in ${vars.project_name ?? ""} was just updated.`;
+    case "task_due_48h":
+      return `${vars.task_name ?? "A task"} is due in 48 hours.`;
+    case "task_due_24h":
+      return `${vars.task_name ?? "A task"} is due in 24 hours.`;
+    case "task_due_4h":
+      return `${vars.task_name ?? "A task"} is due in 4 hours.`;
+    case "admin_digest":
+      return `Today's activity in ${vars.organization_name ?? "your organization"}.`;
+    default:
+      return "";
+  }
 }
 
 /**
@@ -84,7 +171,9 @@ export async function sendTemplatedEmail(
   const email = await getUserEmail(recipientId);
   const template = await getTemplateForSend(key);
   const subject = renderTemplate(template.subject, vars);
-  const html = layout(subject, renderTemplate(template.html, vars));
+  const banner =
+    key === "task_due_48h" ? reminderBanner("48h") : key === "task_due_24h" ? reminderBanner("24h") : key === "task_due_4h" ? reminderBanner("4h") : undefined;
+  const html = layout(subject, renderTemplate(template.html, vars), preheaderFor(key, vars), banner);
 
   if (!email) {
     await logEmail(key, subject, recipientId, null, "skipped", "No email on file for this user.", fields);
@@ -123,6 +212,7 @@ export type TaskEmailContext = {
   description: string | null;
   priority: string;
   statusLabel: string | null;
+  statusColor: string | null;
   dueDate: string | null;
   dueTime: string | null;
   assigneeId: string | null;
@@ -137,13 +227,13 @@ export async function loadTaskEmailContext(taskId: string): Promise<TaskEmailCon
   const { data: task } = await service
     .from("tasks")
     .select(
-      "id, name, description, priority, due_date, due_time, assignee_id, project_id, status:status_id(label)",
+      "id, name, description, priority, due_date, due_time, assignee_id, project_id, status:status_id(label, color)",
     )
     .eq("id", taskId)
     .maybeSingle();
   if (!task) return null;
 
-  const status = task.status as unknown as { label: string } | null;
+  const status = task.status as unknown as { label: string; color: string | null } | null;
   const project = await projectEmailContext(task.project_id);
 
   return {
@@ -152,6 +242,7 @@ export async function loadTaskEmailContext(taskId: string): Promise<TaskEmailCon
     description: task.description,
     priority: task.priority,
     statusLabel: status?.label ?? null,
+    statusColor: status?.color ?? null,
     dueDate: task.due_date,
     dueTime: task.due_time,
     assigneeId: task.assignee_id,
@@ -166,8 +257,8 @@ function taskVars(ctx: TaskEmailContext, extra: Record<string, string> = {}): Re
   return {
     task_name: ctx.taskName,
     task_description: ctx.description || "No description.",
-    status: ctx.statusLabel ?? "Not set",
-    priority: ctx.priority,
+    status: statusChip(ctx.statusLabel, ctx.statusColor),
+    priority: priorityChip(ctx.priority),
     project_name: ctx.projectName,
     due_date: ctx.dueDate ? formatDueDate(ctx.dueDate, ctx.dueTime, ctx.timezone) : "No due date",
     timezone: ctx.timezone,
@@ -202,7 +293,7 @@ export async function notifyManagerOfAssignment(params: {
   if (!ctx) return;
   const name = await getUserName(params.managerId);
   await sendTemplatedEmail(
-    "task_assigned",
+    "manager_task_assigned",
     params.managerId,
     taskVars(ctx, { recipient_name: name ?? "there", assignee_name: params.assigneeName }),
     logFieldsFor(ctx),

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { Building2, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ArrowRight, Building2, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 
 import {
   AlertDialog,
@@ -65,7 +67,7 @@ function OrgFormDialog({
     logoUrl: string | null;
     timezone?: string;
   };
-  onSubmit: (formData: FormData) => Promise<{ error?: string }>;
+  onSubmit: (formData: FormData) => Promise<{ error?: string; id?: string }>;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
@@ -338,6 +340,8 @@ export function OrganizationsTab({
   organizations: OrganizationDetail[];
   people: PersonOption[];
 }) {
+  const router = useRouter();
+
   return (
     <SettingsSection
       title="Organizations"
@@ -365,7 +369,9 @@ export function OrganizationsTab({
           }
           onSubmit={async (formData) => {
             const result = await createOrganization(formData);
-            if (!result?.error) window.location.reload();
+            // Straight into the new organization's workspace, rather than a
+            // reload that drops the Admin back on an empty Settings card.
+            if (!result?.error && result?.id) router.push(`/organizations/${result.id}`);
             return result ?? {};
           }}
         />
@@ -395,7 +401,12 @@ export function OrganizationsTab({
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                <h3 className="truncate font-semibold">{org.name}</h3>
+                <Link
+                  href={`/organizations/${org.id}`}
+                  className="truncate font-semibold hover:underline underline-offset-2"
+                >
+                  {org.name}
+                </Link>
                 {org.description && (
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {org.description}
@@ -462,8 +473,17 @@ export function OrganizationsTab({
               )}
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
               <ManageMembersDialog org={org} people={people} />
+              <Button
+                size="sm"
+                className="gap-1.5"
+                nativeButton={false}
+                render={<Link href={`/organizations/${org.id}`} />}
+              >
+                Open workspace
+                <ArrowRight className="size-3.5" />
+              </Button>
             </div>
           </Card>
         ))}
