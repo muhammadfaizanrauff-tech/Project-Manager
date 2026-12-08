@@ -100,7 +100,15 @@ export function LandingFooter() {
         {/* Bottom band */}
         <div className="flex flex-col gap-3 border-t border-white/15 pt-6 text-sm text-white/55 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Project Manager</p>
-          <p>Created by Faizan Rauf</p>
+          <p>
+            Created by Faizan Rauf ·{" "}
+            <a
+              href="mailto:muhammadfaizanrauff@gmail.com"
+              className="transition-colors hover:text-white"
+            >
+              muhammadfaizanrauff@gmail.com
+            </a>
+          </p>
         </div>
       </div>
     </footer>

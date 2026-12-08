@@ -47,6 +47,26 @@ export async function bulkImportTasks(
     supabase.from("statuses").select("id, label"),
   ]);
 
+  // A newly created category needs a sub-project to belong to — same
+  // "General" fallback schema-v16.sql's own backfill used, found or created
+  // here so an import never leaves categories stranded in Ungrouped.
+  let { data: defaultSubProject } = await supabase
+    .from("sub_projects")
+    .select("id")
+    .eq("project_id", projectId)
+    .ilike("name", "General")
+    .limit(1)
+    .maybeSingle();
+  if (!defaultSubProject) {
+    const { data: created } = await supabase
+      .from("sub_projects")
+      .insert({ project_id: projectId, name: "General", position: 0 })
+      .select("id")
+      .single();
+    defaultSubProject = created;
+  }
+  const defaultSubProjectId = defaultSubProject?.id ?? null;
+
   const categoryByName = new Map(
     (existingCategories ?? []).map((c) => [c.name.trim().toLowerCase(), c.id]),
   );
@@ -71,7 +91,12 @@ export async function bulkImportTasks(
   for (const name of newCategoryNames.values()) {
     const { data, error } = await supabase
       .from("categories")
-      .insert({ project_id: projectId, name, position: nextCategoryPosition++ })
+      .insert({
+        project_id: projectId,
+        sub_project_id: defaultSubProjectId,
+        name,
+        position: nextCategoryPosition++,
+      })
       .select("id, name")
       .single();
     if (error) {

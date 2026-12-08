@@ -29,7 +29,7 @@ type StashedSession = {
 export async function startImpersonation(targetUserId: string) {
   const [actor, actorUser] = await Promise.all([getCurrentProfile(), getCurrentUser()]);
   if (!actor || !actorUser) return { error: "Not signed in." };
-  if (actor.role !== "admin" && actor.role !== "manager") {
+  if (actor.role !== "admin" && actor.role !== "sub_admin" && actor.role !== "manager") {
     return { error: "Not authorized." };
   }
   if (targetUserId === actorUser.id) {
@@ -55,12 +55,30 @@ export async function startImpersonation(targetUserId: string) {
     return { error: "You can't switch to the Admin account." };
   }
 
+  // Only the Admin may switch to a Sub-Admin — one Sub-Admin can never act as
+  // another, or reach into a different organization's leadership this way.
+  if (targetProfile.role === "sub_admin" && actor.role !== "admin") {
+    return { error: "You can't switch to a Sub-Admin account." };
+  }
+
   // A Manager may only switch into a Member of one of their own
   // organizations. Never a peer Manager (that would let one company's manager
   // act as another's), and never anyone outside their organizations.
   if (actor.role === "manager") {
     if (targetProfile.role !== "member") {
       return { error: "Managers can only switch into member accounts." };
+    }
+    if (!(await sharesOrganization(actorUser.id, targetUserId))) {
+      return { error: "That user isn't in one of your organizations." };
+    }
+  }
+
+  // A Sub-Admin's ceiling is one tier above Manager: they may switch into a
+  // Manager or a Member, never a peer or superior, and only within a shared
+  // organization.
+  if (actor.role === "sub_admin") {
+    if (targetProfile.role !== "manager" && targetProfile.role !== "member") {
+      return { error: "Sub-Admins can only switch into manager or member accounts." };
     }
     if (!(await sharesOrganization(actorUser.id, targetUserId))) {
       return { error: "That user isn't in one of your organizations." };

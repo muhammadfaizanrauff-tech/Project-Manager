@@ -444,8 +444,10 @@ const SECTIONS: Section[] = [
     body: (
       <div className="flex flex-col gap-4">
         <Callout tone="good" title="The rule">
-          A project is visible to exactly four kinds of person: the Admin; its assigned managers;
-          its assigned members; and whoever created it. Nobody else, no matter their role.
+          Every project is visible, by name and manager only, to anyone in its organization — a
+          locked card they can&apos;t open. Opening it for real, and seeing what&apos;s inside,
+          is still exactly four kinds of person: the Admin; its assigned managers; its assigned
+          members; and whoever created it. Nobody else, no matter their role.
         </Callout>
 
         <Callout tone="good" title="And inside a project, task by task">
@@ -462,8 +464,8 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              A brand new project is visible to <strong>you alone</strong>. It appears for other
-              people the moment you add them.
+              A brand new project opens for <strong>you alone</strong>. Everyone else in its
+              organization sees it exist, as a locked card, until you add them.
             </>,
             <>
               Add a <strong>member</strong> and they can open it and work on it, but they
@@ -475,11 +477,12 @@ const SECTIONS: Section[] = [
               with the same control you have.
             </>,
             <>
-              Remove someone from the project and it disappears from their side immediately.
+              Remove someone from the project and it goes back to a locked card on their side
+              immediately.
             </>,
             <>
-              Managers who are <em>not</em> on the project see nothing at all, not the name, not
-              the task count, nothing.
+              Managers who are <em>not</em> on the project see only the locked card, its name
+              and manager, nothing from inside it.
             </>,
           ]}
         />

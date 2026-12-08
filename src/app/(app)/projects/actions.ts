@@ -33,10 +33,12 @@ export async function createProject(
     return { error: "You need to be signed in to create a project." };
   }
 
-  // Anyone can create a project and owns what they create. Only Admins and
-  // Managers get to hand it to a manager or staff it with other people —
-  // ignore those fields for members rather than trusting the form.
-  const canAssignPeople = profile.role === "admin" || profile.role === "manager";
+  // Anyone can create a project and owns what they create. Only Admins,
+  // Sub-Admins and Managers get to hand it to a manager or staff it with
+  // other people — ignore those fields for members rather than trusting the
+  // form.
+  const canAssignPeople =
+    profile.role === "admin" || profile.role === "sub_admin" || profile.role === "manager";
 
   const name = String(formData.get("name") ?? "").trim();
   const managerIds = canAssignPeople
@@ -269,10 +271,12 @@ export async function updateProject(
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { error: "Project name is required." };
 
-  // Same split as project creation: only Admins and Managers hand a project to
-  // a manager or change who's staffed on it. RLS (can_edit_project) is what
-  // actually decides whether this person may touch the project at all.
-  const canAssignPeople = profile.role === "admin" || profile.role === "manager";
+  // Same split as project creation: only Admins, Sub-Admins and Managers hand
+  // a project to a manager or change who's staffed on it. RLS
+  // (can_edit_project) is what actually decides whether this person may
+  // touch the project at all.
+  const canAssignPeople =
+    profile.role === "admin" || profile.role === "sub_admin" || profile.role === "manager";
 
   const supabase = await createClient();
   const logo = formData.get("logo");
@@ -407,8 +411,11 @@ export async function updateProject(
 
 export async function deleteProject(projectId: string) {
   const profile = await getCurrentProfile();
-  if (!profile || (profile.role !== "admin" && profile.role !== "manager")) {
-    return { error: "Only Admins and Managers can delete projects." };
+  if (
+    !profile ||
+    (profile.role !== "admin" && profile.role !== "sub_admin" && profile.role !== "manager")
+  ) {
+    return { error: "Only Admins, Sub-Admins and Managers can delete projects." };
   }
 
   const supabase = await createClient();
@@ -437,8 +444,12 @@ export async function deleteProject(projectId: string) {
 export async function cloneProject(projectId: string) {
   const user = await getCurrentUser();
   const profile = await getCurrentProfile();
-  if (!user || !profile || (profile.role !== "admin" && profile.role !== "manager")) {
-    return { error: "Only Admins and Managers can clone projects." };
+  if (
+    !user ||
+    !profile ||
+    (profile.role !== "admin" && profile.role !== "sub_admin" && profile.role !== "manager")
+  ) {
+    return { error: "Only Admins, Sub-Admins and Managers can clone projects." };
   }
 
   const supabase = await createClient();

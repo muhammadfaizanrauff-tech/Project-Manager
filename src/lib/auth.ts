@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type Role = "admin" | "manager" | "member";
+export type Role = "admin" | "sub_admin" | "manager" | "member";
 
 export type Profile = {
   id: string;

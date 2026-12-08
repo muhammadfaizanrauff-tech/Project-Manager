@@ -10,9 +10,9 @@ import { AVATAR_BUCKET, uploadPublicImage } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
-async function requireRole(...roles: Array<"admin" | "manager">) {
+async function requireRole(...roles: Array<"admin" | "sub_admin" | "manager">) {
   const profile = await getCurrentProfile();
-  if (!profile || !roles.includes(profile.role as "admin" | "manager")) {
+  if (!profile || !roles.includes(profile.role as "admin" | "sub_admin" | "manager")) {
     throw new Error("Not authorized.");
   }
   return profile;
@@ -38,12 +38,18 @@ export async function createManagedUser(input: {
   email: string;
   password: string;
   fullName: string;
-  role: "admin" | "manager" | "member";
-  /** Which organizations to place them in. Ignored for Managers — see below. */
+  role: "admin" | "sub_admin" | "manager" | "member";
+  /** Which organizations to place them in. Ignored for Managers/Sub-Admins — see below. */
   organizationIds?: string[];
 }) {
-  const actor = await requireRole("admin", "manager");
-  const role = actor.role === "manager" ? "member" : input.role;
+  const actor = await requireRole("admin", "sub_admin", "manager");
+  let role = input.role;
+  if (actor.role === "manager") role = "member";
+  // A Sub-Admin's ceiling is Manager — never let them hand out admin/sub_admin
+  // power, even via a hand-crafted request past the UI's own picker.
+  else if (actor.role === "sub_admin" && (role === "admin" || role === "sub_admin")) {
+    role = "member";
+  }
 
   const service = createServiceClient();
   const { data, error } = await service.auth.admin.createUser({
@@ -66,10 +72,10 @@ export async function createManagedUser(input: {
 
   // A new user has to land in an organization or nobody — not even the person
   // who just created them — will be able to staff them onto a project. A
-  // Manager's new users always join that Manager's own organizations; the
-  // Admin picks explicitly.
+  // Manager's or Sub-Admin's new users always join their own organizations;
+  // the Admin picks explicitly.
   const orgIds =
-    actor.role === "manager"
+    actor.role === "manager" || actor.role === "sub_admin"
       ? await orgIdsForUser(actor.id)
       : Array.from(new Set(input.organizationIds ?? []));
 
@@ -98,15 +104,18 @@ export async function createManagedUser(input: {
  * Edit an existing account.
  *
  * The Admin can change everything — display name, sign-in email, role, which
- * organizations they belong to, their avatar, and their password. A Manager
- * can only rename a Member inside one of their own organizations; every other
- * field is ignored rather than rejected, so the narrower form simply does
- * less rather than erroring.
+ * organizations they belong to, their avatar, and their password. A Sub-Admin
+ * gets the same narrow name+avatar edit a Manager gets, plus a role toggle
+ * limited to Manager/Member (never admin/sub_admin, on either side), confined
+ * to their own organizations. A Manager can only rename a Member inside one
+ * of their own organizations. Every field outside what a role may touch is
+ * ignored rather than rejected, so each narrower form simply does less rather
+ * than erroring.
  *
  * FormData because the avatar is a File.
  */
 export async function updateManagedUser(formData: FormData) {
-  const actor = await requireRole("admin", "manager");
+  const actor = await requireRole("admin", "sub_admin", "manager");
   const service = createServiceClient();
 
   const userId = String(formData.get("userId") ?? "");
@@ -120,10 +129,15 @@ export async function updateManagedUser(formData: FormData) {
   if (!target) return { error: "User not found." };
 
   const isAdmin = actor.role === "admin";
+  const isSubAdmin = actor.role === "sub_admin";
 
   if (!isAdmin) {
-    // A Manager may only touch Members who share one of their organizations.
-    if (target.role !== "member") {
+    // Neither a Manager nor a Sub-Admin may touch an Admin or Sub-Admin account.
+    if (target.role === "admin" || target.role === "sub_admin") {
+      return { error: "You can't edit that account." };
+    }
+    // A Manager may only touch Members.
+    if (actor.role === "manager" && target.role !== "member") {
       return { error: "Managers can only edit member accounts." };
     }
     const [actorOrgs, { data: targetOrgs }] = await Promise.all([
@@ -140,8 +154,13 @@ export async function updateManagedUser(formData: FormData) {
 
   const email = String(formData.get("email") ?? "").trim();
   const newPassword = String(formData.get("password") ?? "");
-  const role = String(formData.get("role") ?? "") as "admin" | "manager" | "member";
+  const role = String(formData.get("role") ?? "") as "admin" | "sub_admin" | "manager" | "member";
   const avatar = formData.get("avatar");
+  // Admin may set any role; a Sub-Admin may only toggle Manager/Member, and
+  // never promote anyone into admin/sub_admin (the target-role check above
+  // already keeps them off admin/sub_admin targets; this guards the new
+  // value too).
+  const canSetRole = isAdmin || (isSubAdmin && (role === "manager" || role === "member"));
 
   // Never let the last Admin demote themselves out of existence — there would
   // be nobody left who can create organizations or approve requests.
@@ -166,7 +185,7 @@ export async function updateManagedUser(formData: FormData) {
     .from("profiles")
     .update({
       full_name: fullName,
-      ...(isAdmin && role ? { role } : {}),
+      ...(canSetRole && role ? { role } : {}),
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })
     .eq("id", userId);
@@ -290,17 +309,21 @@ export async function changeUserPassword(userId: string, newPassword: string) {
   return { ok: true };
 }
 
-export async function deleteManagedUser(userId: string, targetRole: "admin" | "manager" | "member") {
-  const actor = await requireRole("admin", "manager");
+export async function deleteManagedUser(userId: string, targetRole: "admin" | "sub_admin" | "manager" | "member") {
+  const actor = await requireRole("admin", "sub_admin", "manager");
   if (actor.role === "manager" && targetRole !== "member") {
     return { error: "Managers can only delete members." };
+  }
+  if (actor.role === "sub_admin" && (targetRole === "admin" || targetRole === "sub_admin")) {
+    return { error: "You can't delete that account." };
   }
 
   const service = createServiceClient();
 
-  // A Manager may only reach people inside their own organizations — without
-  // this check the user id alone would be enough to delete anyone's member.
-  if (actor.role === "manager") {
+  // A Manager or Sub-Admin may only reach people inside their own
+  // organizations — without this check the user id alone would be enough to
+  // delete anyone's account.
+  if (actor.role === "manager" || actor.role === "sub_admin") {
     const [actorOrgs, { data: targetOrgs }] = await Promise.all([
       orgIdsForUser(actor.id),
       service.from("organization_members").select("org_id").eq("user_id", userId),
@@ -489,7 +512,7 @@ export async function rejectPasswordRequest(requestId: string) {
 
 // ── Meeting links (global) ───────────────────────────────────────────────
 export async function createMeetingLink(label: string, url: string) {
-  await requireRole("admin", "manager");
+  await requireRole("admin", "sub_admin", "manager");
   const supabase = await createClient();
   const user = await getCurrentUser();
   const { error } = await supabase
@@ -501,7 +524,7 @@ export async function createMeetingLink(label: string, url: string) {
 }
 
 export async function deleteMeetingLink(id: string) {
-  await requireRole("admin", "manager");
+  await requireRole("admin", "sub_admin", "manager");
   const supabase = await createClient();
   const { error } = await supabase.from("meeting_links").delete().eq("id", id);
   if (error) return { error: error.message };

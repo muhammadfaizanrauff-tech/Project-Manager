@@ -33,8 +33,8 @@ export async function createFolder(
   const profile = await getCurrentProfile();
   if (!user || !profile) return { error: "You need to be signed in." };
 
-  if (profile.role !== "admin" && profile.role !== "manager") {
-    return { error: "Only Admins and Managers can create folders." };
+  if (profile.role !== "admin" && profile.role !== "sub_admin" && profile.role !== "manager") {
+    return { error: "Only Admins, Sub-Admins and Managers can create folders." };
   }
 
   const trimmed = name.trim();

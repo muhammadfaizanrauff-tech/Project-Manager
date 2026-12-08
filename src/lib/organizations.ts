@@ -14,7 +14,7 @@ export type Organization = {
 export type OrganizationPerson = {
   id: string;
   full_name: string | null;
-  role: "admin" | "manager" | "member";
+  role: "admin" | "sub_admin" | "manager" | "member";
 };
 
 export type OrganizationDetail = Organization & {
@@ -62,7 +62,7 @@ export async function listOrganizationsWithMembers(): Promise<OrganizationDetail
     projectCounts.set(row.organization_id, (projectCounts.get(row.organization_id) ?? 0) + 1);
   }
 
-  const roleRank = { admin: 0, manager: 1, member: 2 } as const;
+  const roleRank = { admin: 0, sub_admin: 1, manager: 2, member: 3 } as const;
 
   return (orgs ?? []).map((org) => ({
     ...org,
@@ -118,7 +118,7 @@ export async function listAdmins(): Promise<OrganizationPerson[]> {
  */
 export async function visiblePeopleForUser(
   userId: string,
-  role: "admin" | "manager" | "member",
+  role: "admin" | "sub_admin" | "manager" | "member",
   { includeAdmins = false }: { includeAdmins?: boolean } = {},
 ): Promise<OrganizationPerson[]> {
   const service = createServiceClient();

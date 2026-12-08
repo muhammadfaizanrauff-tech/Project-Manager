@@ -30,10 +30,12 @@ import { createCategory } from "./task-actions";
  */
 export function AddCategoryButton({
   projectId,
+  subProjectId,
   categories,
   onCreated,
 }: {
   projectId: string;
+  subProjectId: string;
   categories: CategoryRecord[];
   onCreated: (category: CategoryRecord) => void;
 }) {
@@ -56,7 +58,7 @@ export function AddCategoryButton({
 
     setError(null);
     startTransition(async () => {
-      const result = await createCategory(projectId, trimmed);
+      const result = await createCategory(projectId, subProjectId, trimmed);
       if (result.error) {
         setError(result.error);
         return;

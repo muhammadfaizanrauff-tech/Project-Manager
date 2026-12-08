@@ -15,12 +15,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { HelpTip } from "@/components/help-tip";
@@ -134,24 +134,26 @@ export function TaskSheet({
   const blockedByOpen = extras.dependsOn.length > 0;
 
   return (
-    <Sheet open={Boolean(task)} onOpenChange={onOpenChange}>
-      {/* Same-variant width so tailwind-merge drops the primitive's w-3/4 — a
-          form drawer at 75% of a phone leaves the date and select fields
-          squeezed against the edge. */}
-      <SheetContent className="flex flex-col gap-0 data-[side=right]:w-full sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
+    <Dialog open={Boolean(task)} onOpenChange={onOpenChange}>
+      {/* Centered rather than a side drawer. DialogContent has no built-in
+          height cap or scroll area the way Sheet's data-[side=right]:h-full
+          did, so both are set explicitly here; padding moves onto the header
+          so the existing inner scroll wrapper below is the only thing that
+          scrolls, keeping the header and tab strip fixed. */}
+      <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="gap-0.5 p-4 pb-3">
+          <DialogTitle className="flex items-center gap-2">
             Task #{task.serial_no}
             {blockedByOpen && (
               <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-500/15 dark:text-red-400">
                 Blocked
               </span>
             )}
-          </SheetTitle>
-          <SheetDescription>
+          </DialogTitle>
+          <DialogDescription>
             Created {new Date(task.created_at).toLocaleDateString("en-US")}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
         <Tabs defaultValue="details" className="flex flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-1.5 px-4">
@@ -411,7 +413,7 @@ export function TaskSheet({
             </TabsContent>
           </div>
         </Tabs>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

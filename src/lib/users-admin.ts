@@ -6,7 +6,7 @@ export type ManagedUser = {
   id: string;
   email: string;
   full_name: string | null;
-  role: "admin" | "manager" | "member";
+  role: "admin" | "sub_admin" | "manager" | "member";
   created_at: string;
   avatar_url: string | null;
   /** Names, for display. */
@@ -22,14 +22,15 @@ export type ManagedUser = {
 /**
  * The Settings → Users list.
  *
- * The Admin sees everybody. A Manager sees only people who share one of their
- * organizations, and among those may only manage — reset, delete, switch into
- * — the Members. Fellow Managers appear so they can be assigned to projects,
- * but are read-only: a Manager cannot take over a peer's account.
+ * The Admin sees everybody. A Sub-Admin or a Manager sees only people who
+ * share one of their organizations. Among those, a Sub-Admin may manage
+ * Managers and Members (never an Admin or a peer Sub-Admin); a Manager may
+ * only manage Members. Everyone above that ceiling still appears, so they can
+ * be assigned to projects, but is read-only.
  */
 export async function listManagedUsers(
   viewerId: string,
-  viewerRole: "admin" | "manager",
+  viewerRole: "admin" | "sub_admin" | "manager",
 ): Promise<ManagedUser[]> {
   const service = createServiceClient();
 
@@ -64,12 +65,20 @@ export async function listManagedUsers(
     orgsByUser.set(row.user_id, list);
   }
 
+  const roleRank = { admin: 0, sub_admin: 1, manager: 2, member: 3 } as const;
+
   return people
     .map((p) => {
-      const isAdmin = p.role === "admin";
+      // Neither a Manager nor a Sub-Admin may ever touch an Admin or a peer
+      // Sub-Admin's account.
+      const isUntouchable = p.role === "admin" || p.role === "sub_admin";
       const isSelf = p.id === viewerId;
       const manageable =
-        viewerRole === "admin" ? !isSelf : p.role === "member";
+        viewerRole === "admin"
+          ? !isSelf
+          : viewerRole === "sub_admin"
+            ? !isUntouchable && !isSelf
+            : p.role === "member";
       return {
         id: p.id,
         email: emailById.get(p.id) ?? "",
@@ -80,11 +89,12 @@ export async function listManagedUsers(
         organizations: (orgsByUser.get(p.id) ?? []).sort(),
         organization_ids: orgIdsByUser.get(p.id) ?? [],
         manageable,
-        switchable: !isAdmin && !isSelf && manageable,
+        switchable: !isUntouchable && !isSelf && manageable,
       };
     })
     .sort(
       (a, b) =>
-        a.role.localeCompare(b.role) || (a.full_name ?? "").localeCompare(b.full_name ?? ""),
+        roleRank[a.role] - roleRank[b.role] ||
+        (a.full_name ?? "").localeCompare(b.full_name ?? ""),
     );
 }

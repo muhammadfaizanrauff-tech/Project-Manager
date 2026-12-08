@@ -35,7 +35,8 @@ export default async function OrganizationWorkspacePage({
   if (!org) notFound();
 
   const [profile, user] = await Promise.all([getCurrentProfile(), getCurrentUser()]);
-  const canAssignPeople = profile?.role === "admin" || profile?.role === "manager";
+  const canAssignPeople =
+    profile?.role === "admin" || profile?.role === "sub_admin" || profile?.role === "manager";
   const isAdmin = profile?.role === "admin";
 
   const [allProjects, people, favoriteIds, folders] = await Promise.all([

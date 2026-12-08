@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   List,
   Loader2,
+  Lock,
   Search,
   Star,
   Users,
@@ -287,6 +288,19 @@ function TaskCount({ project }: { project: ProjectListItem }) {
   );
 }
 
+/** Plain-text manager line for a locked card — same `managers` array
+ *  PeopleSummary uses, just as a sentence instead of avatars, and with no
+ *  member headcount (that wasn't part of what a locked card should show). */
+function ManagedByLine({ project }: { project: ProjectListItem }) {
+  return (
+    <p className="truncate text-xs text-muted-foreground">
+      {project.managers.length > 0
+        ? `Managed by ${project.managers.map((m) => m.full_name ?? "Unnamed").join(", ")}`
+        : "No manager assigned"}
+    </p>
+  );
+}
+
 /**
  * The card reads top to bottom as identity → progress → people and time, with
  * the deadline last because it's the thing you act on. The old "Active/Overdue"
@@ -309,6 +323,30 @@ function ProjectCard({
   moving: boolean;
 }) {
   const due = dueStatus(project.end_date);
+
+  if (!project.isAccessible) {
+    return (
+      <Card
+        className="relative h-full gap-0 rounded-md p-0 opacity-60 shadow-none"
+        title="You don't have access to this project"
+        aria-label={`${project.name} (no access)`}
+      >
+        <div className="flex items-start gap-3 p-4 pb-3">
+          <ProjectTile project={project} />
+          <div className="min-w-0 flex-1">
+            <h3 className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
+              <Lock className="size-3.5 shrink-0" />
+              <span className="truncate">{project.name}</span>
+            </h3>
+            <ManagedByLine project={project} />
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t px-4 py-2.5 text-xs">
+          <TaskCount project={project} />
+        </div>
+      </Card>
+    );
+  }
 
   return (
     // The link is a sibling of the controls, stretched over the whole card,
@@ -388,6 +426,28 @@ function ProjectRow({
   moving: boolean;
 }) {
   const due = dueStatus(project.end_date);
+
+  if (!project.isAccessible) {
+    return (
+      <div
+        className="flex items-center gap-3 rounded-md border bg-card px-3 py-2.5 opacity-60"
+        title="You don't have access to this project"
+        aria-label={`${project.name} (no access)`}
+      >
+        <ProjectTile project={project} size="sm" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 truncate text-sm font-medium leading-tight">
+            <Lock className="size-3.5 shrink-0" />
+            <span className="truncate">{project.name}</span>
+          </p>
+          <ManagedByLine project={project} />
+        </div>
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+          <TaskCount project={project} />
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="group/card relative">

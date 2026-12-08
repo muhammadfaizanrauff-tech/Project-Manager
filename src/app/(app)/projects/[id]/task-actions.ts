@@ -42,7 +42,11 @@ async function client() {
  * once), which is why a 23505 is treated as success and re-read rather than
  * surfaced as an error.
  */
-export async function createCategory(projectId: string, name: string) {
+export async function createCategory(
+  projectId: string,
+  subProjectId: string,
+  name: string,
+) {
   const supabase = await client();
   const trimmed = name.trim();
   if (!trimmed) return { error: "Give the category a name." };
@@ -53,12 +57,17 @@ export async function createCategory(projectId: string, name: string) {
   const { count } = await supabase
     .from("categories")
     .select("id", { count: "exact", head: true })
-    .eq("project_id", projectId);
+    .eq("sub_project_id", subProjectId);
 
   const { data, error } = await supabase
     .from("categories")
-    .insert({ project_id: projectId, name: trimmed, position: count ?? 0 })
-    .select("id, project_id, name, position")
+    .insert({
+      project_id: projectId,
+      sub_project_id: subProjectId,
+      name: trimmed,
+      position: count ?? 0,
+    })
+    .select("id, project_id, sub_project_id, name, position")
     .single();
 
   if (error) {
@@ -94,7 +103,7 @@ async function findCategoryByName(
 ) {
   const { data } = await supabase
     .from("categories")
-    .select("id, project_id, name, position")
+    .select("id, project_id, sub_project_id, name, position")
     .eq("project_id", projectId)
     .ilike("name", name.replace(/[%_\\]/g, "\\$&"))
     .order("position")
@@ -124,7 +133,7 @@ export async function renameCategory(
     .from("categories")
     .update({ name: trimmed })
     .eq("id", categoryId)
-    .select("id, project_id, name, position")
+    .select("id, project_id, sub_project_id, name, position")
     .single();
 
   if (error) return { error: error.message };
@@ -191,11 +200,14 @@ export async function createTask(
 
   let position = 0;
   if (categoryId) {
-    const { count } = await supabase
+    const { data: first } = await supabase
       .from("tasks")
-      .select("id", { count: "exact", head: true })
-      .eq("category_id", categoryId);
-    position = count ?? 0;
+      .select("position")
+      .eq("category_id", categoryId)
+      .order("position", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    position = (first?.position ?? 0) - 1;
   }
 
   const { data, error } = await supabase

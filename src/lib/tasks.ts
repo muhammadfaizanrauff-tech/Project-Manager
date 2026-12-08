@@ -34,6 +34,14 @@ export type TaskRecord = {
 export type CategoryRecord = {
   id: string;
   project_id: string;
+  sub_project_id: string | null;
+  name: string;
+  position: number;
+};
+
+export type SubProjectRecord = {
+  id: string;
+  project_id: string;
   name: string;
   position: number;
 };
@@ -49,6 +57,7 @@ export type CommentRecord = {
 
 export type ProjectWorkspaceData = {
   categories: CategoryRecord[];
+  subProjects: SubProjectRecord[];
   tasks: TaskRecord[];
   statuses: Status[];
   members: { id: string; full_name: string | null; role: string }[];
@@ -61,9 +70,14 @@ export async function getProjectWorkspaceData(
 ): Promise<ProjectWorkspaceData> {
   const supabase = await createClient();
 
-  const [categoriesRes, tasksRes, statusesRes, membersRes, labelsRes, admins] = await Promise.all([
+  const [categoriesRes, subProjectsRes, tasksRes, statusesRes, membersRes, labelsRes, admins] = await Promise.all([
     supabase
       .from("categories")
+      .select("id, project_id, sub_project_id, name, position")
+      .eq("project_id", projectId)
+      .order("position", { ascending: true }),
+    supabase
+      .from("sub_projects")
       .select("id, project_id, name, position")
       .eq("project_id", projectId)
       .order("position", { ascending: true }),
@@ -115,6 +129,7 @@ export async function getProjectWorkspaceData(
 
   return {
     categories: categoriesRes.data ?? [],
+    subProjects: subProjectsRes.data ?? [],
     tasks: tasksRes.data ?? [],
     statuses: statusesRes.data ?? [],
     members: Array.from(byId.values()),

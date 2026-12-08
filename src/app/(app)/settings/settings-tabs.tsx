@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { Role } from "@/lib/auth";
 import type { AuditEntry } from "@/lib/audit-labels";
 import type { EmailTemplateRow } from "@/lib/email-templates";
 import type { ImportBatch } from "@/lib/imports";
@@ -56,7 +57,7 @@ export function SettingsTabs({
   emailTemplates,
   emailLog,
 }: {
-  role: string;
+  role: Role;
   currentUserId: string;
   profile: { fullName: string; email: string };
   users: ManagedUser[];
@@ -70,7 +71,7 @@ export function SettingsTabs({
   emailTemplates: EmailTemplateRow[];
   emailLog: EmailLogRow[];
 }) {
-  const canManageUsers = role === "admin" || role === "manager";
+  const canManageUsers = role === "admin" || role === "sub_admin" || role === "manager";
   const isAdmin = role === "admin";
   const [tab, setTab] = useState("profile");
 
@@ -181,7 +182,7 @@ export function SettingsTabs({
       {canManageUsers && (
         <TabsContent value="users" className="pt-4">
           <UsersTab
-            role={role as "admin" | "manager"}
+            role={role as "admin" | "sub_admin" | "manager"}
             currentUserId={currentUserId}
             users={users}
             organizations={organizations.map((o) => ({ id: o.id, name: o.name }))}

@@ -24,6 +24,9 @@ export type AuditAction =
   | "category.create"
   | "category.rename"
   | "category.delete"
+  | "sub_project.create"
+  | "sub_project.rename"
+  | "sub_project.delete"
   | "project.create"
   | "project.update"
   | "project.move"
@@ -80,6 +83,9 @@ export const AUDIT_LABELS: Record<string, string> = {
   "category.create": "Created a category",
   "category.rename": "Renamed a category",
   "category.delete": "Deleted a category",
+  "sub_project.create": "Created a sub-project",
+  "sub_project.rename": "Renamed a sub-project",
+  "sub_project.delete": "Deleted a sub-project",
   "project.create": "Created a project",
   "project.update": "Edited a project",
   "project.move": "Moved a project to a folder",

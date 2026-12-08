@@ -54,16 +54,19 @@ function RoleBadge({ role }: { role: string }) {
     // DESIGN.md §3 permits semantic colours for category distinction, but the
     // "manager" badge sits next to primary buttons constantly, and leaving it
     // blue dropped a stray accent into every people picker. Aligning it with
-    // brand teal keeps the three roles distinguishable while reading as one
+    // brand teal keeps the roles distinguishable while reading as one
     // product. Admin stays violet, member stays slate — both are rare enough
-    // not to compete with the teal identity.
+    // not to compete with the teal identity. Sub-admin sits one step below
+    // admin in the same violet family, lighter, so the hierarchy reads at a
+    // glance without a fourth unrelated colour.
     admin: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+    sub_admin: "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400",
     manager: "bg-secondary text-secondary-foreground",
     member: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300",
   };
   return (
     <Badge variant="secondary" className={`${styles[role]} rounded-full border-none`}>
-      {role}
+      {role.replace("_", " ")}
     </Badge>
   );
 }
@@ -72,7 +75,7 @@ function AddUserDialog({
   role,
   organizations,
 }: {
-  role: "admin" | "manager";
+  role: "admin" | "sub_admin" | "manager";
   organizations: OrgOption[];
 }) {
   const [open, setOpen] = useState(false);
@@ -152,42 +155,46 @@ function AddUserDialog({
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          {(role === "admin" || role === "sub_admin") && (
+            <div className="flex flex-col gap-1.5">
+              <Label>Role</Label>
+              <Select value={newRole} onValueChange={(v) => setNewRole(v as typeof newRole)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="member">Member</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {role === "admin" && (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <Label>Role</Label>
-                <Select value={newRole} onValueChange={(v) => setNewRole(v as typeof newRole)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="member">Member</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label className="flex items-center gap-1.5">
-                  Organizations
-                  <HelpTip topic="organizations">
-                    Which companies this person belongs to. It decides who can see them when
-                    staffing a project, you can change it later from Edit.
-                  </HelpTip>
-                </Label>
-                <MultiSelect
-                  options={organizations.map((o) => ({ value: o.id, label: o.name }))}
-                  selected={organizationIds}
-                  onChange={setOrganizationIds}
-                  placeholder="Select one or more organizations"
-                />
-              </div>
-            </>
+            <div className="flex flex-col gap-1.5">
+              <Label className="flex items-center gap-1.5">
+                Organizations
+                <HelpTip topic="organizations">
+                  Which companies this person belongs to. It decides who can see them when
+                  staffing a project, you can change it later from Edit.
+                </HelpTip>
+              </Label>
+              <MultiSelect
+                options={organizations.map((o) => ({ value: o.id, label: o.name }))}
+                selected={organizationIds}
+                onChange={setOrganizationIds}
+                placeholder="Select one or more organizations"
+              />
+            </div>
           )}
           {role === "manager" && (
             <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               New users you create join <strong>your organizations</strong> automatically, and are
               always Members.
+            </p>
+          )}
+          {role === "sub_admin" && (
+            <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              New users you create join <strong>your organizations</strong> automatically.
             </p>
           )}
           {error && (
@@ -210,10 +217,11 @@ function AddUserDialog({
 /**
  * Edit an existing account.
  *
- * The Admin sees every field. A Manager gets the name only — the dialog is
- * the same component, just narrower, so there's one place to change rather
- * than two forms drifting apart. The server enforces the same split, so a
- * hand-crafted request doesn't get further than the UI does.
+ * The Admin sees every field. A Sub-Admin gets name, avatar, and a role
+ * toggle limited to Manager/Member. A Manager gets name and avatar only — the
+ * dialog is the same component, just narrower per role, so there's one place
+ * to change rather than forms drifting apart. The server enforces the same
+ * split, so a hand-crafted request doesn't get further than the UI does.
  */
 function EditUserDialog({
   user,
@@ -221,7 +229,7 @@ function EditUserDialog({
   organizations,
 }: {
   user: ManagedUser;
-  actorRole: "admin" | "manager";
+  actorRole: "admin" | "sub_admin" | "manager";
   organizations: OrgOption[];
 }) {
   const [open, setOpen] = useState(false);
@@ -236,6 +244,7 @@ function EditUserDialog({
   const avatarRef = useRef<HTMLInputElement>(null);
 
   const isAdmin = actorRole === "admin";
+  const isSubAdmin = actorRole === "sub_admin";
 
   function handleSubmit() {
     setError(null);
@@ -259,6 +268,8 @@ function EditUserDialog({
       // every organization submits no ids at all.
       formData.set("syncOrganizations", "1");
       for (const id of organizationIds) formData.append("organizationIds", id);
+    } else if (isSubAdmin) {
+      formData.set("role", role);
     }
     const file = avatarRef.current?.files?.[0];
     if (file) formData.set("avatar", file);
@@ -387,6 +398,30 @@ function EditUserDialog({
                 />
               </div>
             </>
+          )}
+
+          {isSubAdmin && (
+            <div className="flex flex-col gap-1.5">
+              <Label className="flex items-center gap-1.5">
+                Role
+                <HelpTip topic="roles">
+                  Manager: sees their organizations&apos; people and the projects they&apos;re
+                  assigned to. Member: only the projects they&apos;re put on.
+                </HelpTip>
+              </Label>
+              <Select
+                value={role === "manager" || role === "member" ? role : "member"}
+                onValueChange={(v) => setRole((v ?? role) as typeof role)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="member">Member</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           )}
 
           {error && (
@@ -567,7 +602,7 @@ export function UsersTab({
   users,
   organizations,
 }: {
-  role: "admin" | "manager";
+  role: "admin" | "sub_admin" | "manager";
   currentUserId: string;
   users: ManagedUser[];
   organizations: OrgOption[];
@@ -591,16 +626,24 @@ export function UsersTab({
         <>
           {role === "admin" ? (
             "Everyone in the workspace, across every organization."
+          ) : role === "sub_admin" ? (
+            <>
+              Everyone in your organizations. You can edit and delete the{" "}
+              <strong>managers and members</strong> among them; the Admin and fellow Sub-Admins
+              are listed so you can assign them to projects, but their accounts are not yours to
+              touch.
+            </>
           ) : (
             <>
               Everyone in your organizations. You can reset and switch into the{" "}
-              <strong>members</strong> among them; fellow managers are listed so you can assign
-              them to projects, but their accounts are not yours to touch.
+              <strong>members</strong> among them; everyone above that is listed so you can
+              assign them to projects, but their accounts are not yours to touch.
             </>
           )}
           <HelpTip topic="roles" className="ml-1 align-text-bottom">
-            Three roles: Admin (everything), Manager (their organizations&apos; people and their
-            assigned projects), Member (only the projects they&apos;re put on).
+            Four roles: Admin (everything), Sub-Admin (their organizations, full control),
+            Manager (their organizations&apos; people and their assigned projects), Member (only
+            the projects they&apos;re put on).
           </HelpTip>
         </>
       }
@@ -684,7 +727,7 @@ export function UsersTab({
         })}
         {list.length === 0 && (
           <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            {role === "manager"
+            {role === "manager" || role === "sub_admin"
               ? "Nobody in your organizations yet. Ask the Admin to add you to one, or create a user above."
               : "No users yet."}
           </p>
@@ -798,7 +841,7 @@ export function UsersTab({
             {list.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
-                  {role === "manager"
+                  {role === "manager" || role === "sub_admin"
                     ? "Nobody in your organizations yet. Ask the Admin to add you to one, or create a user above."
                     : "No users yet."}
                 </td>

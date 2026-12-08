@@ -98,8 +98,11 @@ export async function importProjectJson(
   bundle: ProjectBundle,
 ): Promise<JsonImportSummary | { error: string }> {
   const profile = await getCurrentProfile();
-  if (!profile || (profile.role !== "admin" && profile.role !== "manager")) {
-    return { error: "Only Admins and Managers can import." };
+  if (
+    !profile ||
+    (profile.role !== "admin" && profile.role !== "sub_admin" && profile.role !== "manager")
+  ) {
+    return { error: "Only Admins, Sub-Admins and Managers can import." };
   }
   if (bundle?.version !== 1 || !Array.isArray(bundle.tasks)) {
     return { error: "That doesn't look like a project export file." };
@@ -127,6 +130,26 @@ export async function importProjectJson(
   }
 
   // ── Categories (merge by name so re-importing doesn't duplicate) ────────
+  // A restored category needs a sub-project to belong to — same "General"
+  // fallback schema-v16.sql's own backfill used, found or created here so a
+  // JSON restore never leaves categories stranded in the Ungrouped bucket.
+  let { data: defaultSubProject } = await supabase
+    .from("sub_projects")
+    .select("id")
+    .eq("project_id", projectId)
+    .ilike("name", "General")
+    .limit(1)
+    .maybeSingle();
+  if (!defaultSubProject) {
+    const { data: created } = await supabase
+      .from("sub_projects")
+      .insert({ project_id: projectId, name: "General", position: 0 })
+      .select("id")
+      .single();
+    defaultSubProject = created;
+  }
+  const defaultSubProjectId = defaultSubProject?.id ?? null;
+
   const { data: existingCategories } = await supabase
     .from("categories")
     .select("id, name")
@@ -144,7 +167,12 @@ export async function importProjectJson(
     if (!id) {
       const { data, error } = await supabase
         .from("categories")
-        .insert({ project_id: projectId, name: category.name, position: nextPosition++ })
+        .insert({
+          project_id: projectId,
+          sub_project_id: defaultSubProjectId,
+          name: category.name,
+          position: nextPosition++,
+        })
         .select("id")
         .single();
       if (error || !data) {

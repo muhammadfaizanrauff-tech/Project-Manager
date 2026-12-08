@@ -56,8 +56,12 @@ export default async function ProjectDetailPage({
 
   // Members add and edit freely (never gated in the UI) but never delete —
   // they raise delete requests instead, including in projects they created.
-  const isStaff = profile?.role === "admin" || profile?.role === "manager";
+  const isStaff =
+    profile?.role === "admin" || profile?.role === "sub_admin" || profile?.role === "manager";
   const isAdmin = profile?.role === "admin";
+  // Only managers and above may drag-reorder/regroup categories and
+  // sub-projects. Everyone else still sees and uses them, just can't drag.
+  const canReorderStructure = isStaff;
   // Mirrors can_edit_project in schema-v6.sql: staff, or whoever created it.
   const canEdit = isStaff || project.created_by === profile?.id;
   // Mirrors can_see_all_tasks in schema-v12.sql exactly, so the UI hides the
@@ -175,12 +179,14 @@ export default async function ProjectDetailPage({
         projectId={project.id}
         projectName={project.name}
         initialCategories={workspace.categories}
+        initialSubProjects={workspace.subProjects}
         initialTasks={workspace.tasks}
         statuses={workspace.statuses}
         members={workspace.members}
         initialCommentCounts={workspace.commentCounts}
         initialLabels={workspace.labels}
         canDelete={isStaff}
+        canReorderStructure={canReorderStructure}
         // Importing is just a faster way of adding tasks, which members have
         // always been able to do one at a time — so it's open to anyone who can
         // open the project. tasks_insert and import_batches_insert both grant

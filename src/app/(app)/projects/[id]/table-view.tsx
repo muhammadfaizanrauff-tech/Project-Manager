@@ -14,10 +14,22 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  DndContext,
+  PointerSensor,
+  closestCorners,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
   Check,
   CheckSquare,
   ChevronDown,
   Clock,
+  GripVertical,
   MessageSquare,
   Pencil,
   Plus,
@@ -32,7 +44,8 @@ import { CategoryDonut } from "@/components/category-donut";
 import { PrioritySelect, StatusSelect } from "@/components/task-chips";
 import { upsertById } from "@/lib/utils";
 import type { ImportBatch } from "@/lib/imports";
-import type { CategoryRecord, Status, TaskRecord } from "@/lib/tasks";
+import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
+import { AddCategoryButton } from "./add-category-button";
 import {
   requestBulkTaskDeletion,
   requestTaskDeletion,
@@ -46,10 +59,14 @@ import {
   renameCategory,
   updateTask,
 } from "./task-actions";
+import { deleteSubProject, moveCategory, renameSubProject, reorderSubProjects } from "./sub-project-actions";
 import { NewTaskDialog } from "./new-task-dialog";
 import { ALL_COLUMNS, TableToolbar, type ColumnKey, type TaskFilters } from "./table-toolbar";
 
 const UNCATEGORIZED = { id: "__none__", name: "Uncategorized" };
+/** Fallback home for a category whose sub-project was deleted (schema-v17.sql
+ *  unlinks rather than destroys them) — same sentinel pattern as UNCATEGORIZED. */
+const UNGROUPED_SUB_PROJECT = { id: "__ungrouped__", name: "Ungrouped" };
 const DEFAULT_FILTERS: TaskFilters = { priorities: [], statusIds: [], importBatchId: null };
 
 const CATEGORY_ACCENTS = ["#2383e2", "#d9730d", "#448361", "#6940a5", "#c14c8a", "#0f7b6c"];
@@ -324,16 +341,221 @@ const TaskCard = memo(function TaskCard({
   );
 });
 
+/** Generic draggable wrapper, same `useSortable` shape kanban-view.tsx's
+ *  TaskCard already uses — a real component (not a plain helper function) so
+ *  the hook call is safe no matter how many categories exist or how often
+ *  that count changes. The grip handle is handed back via render-prop so the
+ *  caller can place it inside its own header markup. */
+function SortableItem({
+  id,
+  disabled,
+  children,
+}: {
+  id: string;
+  disabled: boolean;
+  children: (grip: React.ReactNode) => React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  };
+
+  const grip = disabled ? null : (
+    <button
+      type="button"
+      {...attributes}
+      {...listeners}
+      className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
+      aria-label="Drag to reorder"
+      title="Drag to reorder"
+    >
+      <GripVertical className="size-4" />
+    </button>
+  );
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      {children(grip)}
+    </div>
+  );
+}
+
+/** One sub-project's outer collapsible section — the level above a category
+ *  card. Same visual language, one level up: its own chevron, rename, delete
+ *  (gated by `canDelete`, same gate categories already use) and an "Add
+ *  category" trigger scoped to it. `readOnly` is for the synthetic Ungrouped
+ *  bucket, which can't be renamed, deleted, or dragged. */
+function SubProjectSection({
+  projectId,
+  subProject,
+  isCollapsed,
+  isRenaming,
+  renameValue,
+  renameError,
+  canDelete,
+  canReorderStructure,
+  readOnly,
+  categories,
+  onToggleCollapsed,
+  onStartRename,
+  onRenameChange,
+  onRenameSubmit,
+  onRenameCancel,
+  onDelete,
+  onCategoryCreated,
+  children,
+}: {
+  projectId: string;
+  subProject: { id: string; name: string };
+  isCollapsed: boolean;
+  isRenaming: boolean;
+  renameValue: string;
+  renameError: string | null;
+  canDelete: boolean;
+  canReorderStructure: boolean;
+  readOnly: boolean;
+  categories: CategoryRecord[];
+  onToggleCollapsed: () => void;
+  onStartRename: () => void;
+  onRenameChange: (value: string) => void;
+  onRenameSubmit: () => void;
+  onRenameCancel: () => void;
+  onDelete: () => void;
+  onCategoryCreated: (category: CategoryRecord) => void;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: subProject.id,
+    disabled: !canReorderStructure || readOnly,
+  });
+  const { setNodeRef: setDropRef } = useDroppable({ id: `subproject-drop:${subProject.id}` });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  };
+
+  return (
+    <section ref={setNodeRef} style={style} className="flex flex-col gap-3">
+      <div className="flex w-full items-center justify-between gap-3 rounded-md bg-muted/50 px-4 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {canReorderStructure && !readOnly && (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
+              aria-label={`Drag to reorder ${subProject.name}`}
+              title="Drag to reorder"
+            >
+              <GripVertical className="size-4" />
+            </button>
+          )}
+          {isRenaming ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex min-w-0 items-center gap-2">
+                <Input
+                  autoFocus
+                  value={renameValue}
+                  onChange={(e) => onRenameChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") onRenameSubmit();
+                    if (e.key === "Escape") onRenameCancel();
+                  }}
+                  aria-label={`Rename ${subProject.name}`}
+                  className="h-8"
+                />
+                <Button size="sm" onClick={onRenameSubmit} disabled={!renameValue.trim()}>
+                  <Check className="size-3.5" />
+                  Save
+                </Button>
+                <Button size="sm" variant="ghost" onClick={onRenameCancel}>
+                  Cancel
+                </Button>
+              </div>
+              {renameError && <p className="text-xs text-destructive">{renameError}</p>}
+            </div>
+          ) : (
+            <button
+              onClick={onToggleCollapsed}
+              aria-expanded={!isCollapsed}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            >
+              <motion.span
+                animate={{ rotate: isCollapsed ? -90 : 0 }}
+                transition={{ duration: 0.2 }}
+                className="shrink-0 text-muted-foreground"
+              >
+                <ChevronDown className="size-4" />
+              </motion.span>
+              <h2 className="truncate text-sm font-bold">{subProject.name}</h2>
+            </button>
+          )}
+        </div>
+
+        {!isRenaming && (
+          <div className="flex shrink-0 items-center gap-2">
+            {!readOnly && (
+              <AddCategoryButton
+                projectId={projectId}
+                subProjectId={subProject.id}
+                categories={categories}
+                onCreated={onCategoryCreated}
+              />
+            )}
+            {!readOnly && (
+              <button
+                onClick={onStartRename}
+                className="text-muted-foreground hover:text-primary"
+                aria-label={`Rename ${subProject.name}`}
+                title="Rename sub-project"
+              >
+                <Pencil className="size-4" />
+              </button>
+            )}
+            {canDelete && !readOnly && (
+              <button
+                onClick={onDelete}
+                className="text-muted-foreground hover:text-destructive"
+                aria-label={`Delete ${subProject.name}`}
+                title="Delete sub-project"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {!isCollapsed && (
+        <div ref={setDropRef} className="flex min-w-0 flex-col gap-3 pl-3">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function TableView({
   projectId,
   categories,
+  subProjects,
   tasks,
   statuses,
   members,
   canDelete,
+  canReorderStructure,
   canSeeAllTasks,
   commentCounts,
   onCategoriesChange,
+  onSubProjectsChange,
   onTasksChange,
   onTaskUpdate,
   onOpenTask,
@@ -342,11 +564,15 @@ export function TableView({
 }: {
   projectId: string;
   categories: CategoryRecord[];
+  subProjects: SubProjectRecord[];
   tasks: TaskRecord[];
   statuses: Status[];
   /** Who a new task can be assigned to from the Add task dialog. */
   members: { id: string; full_name: string | null; role: string }[];
   canDelete: boolean;
+  /** Manager, sub_admin or admin — the only ones who may drag-reorder
+   *  categories/sub-projects. Everyone else still sees and uses them. */
+  canReorderStructure: boolean;
   /** False when the viewer only gets their own tasks (schema-v12), which is
    *  worth saying out loud — otherwise a project looks like it lost its work. */
   canSeeAllTasks: boolean;
@@ -357,6 +583,7 @@ export function TableView({
   // Setter-shaped so handlers can update functionally and stay dependency-free
   // (and therefore referentially stable for the memoised rows).
   onCategoriesChange: Dispatch<SetStateAction<CategoryRecord[]>>;
+  onSubProjectsChange: Dispatch<SetStateAction<SubProjectRecord[]>>;
   onTasksChange: Dispatch<SetStateAction<TaskRecord[]>>;
   onTaskUpdate: (taskId: string, patch: Partial<TaskRecord>) => void;
   onOpenTask: (task: TaskRecord) => void;
@@ -370,6 +597,13 @@ export function TableView({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [expandedSubProjects, setExpandedSubProjects] = useState<Set<string>>(new Set());
+  const [subProjectRenamingId, setSubProjectRenamingId] = useState<string | null>(null);
+  const [subProjectRenameValue, setSubProjectRenameValue] = useState("");
+  const [subProjectRenameError, setSubProjectRenameError] = useState<string | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
   /** Which category the Add task dialog is currently adding to. */
   const [addTaskTo, setAddTaskTo] = useState<CategoryRecord | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -418,6 +652,23 @@ export function TableView({
       return next;
     });
   }, [categories]);
+
+  const knownSubProjectIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const ids = subProjects.map((sp) => sp.id);
+    if (knownSubProjectIds.current === null) {
+      knownSubProjectIds.current = new Set(ids);
+      return;
+    }
+    const fresh = ids.filter((id) => !knownSubProjectIds.current!.has(id));
+    knownSubProjectIds.current = new Set(ids);
+    if (fresh.length === 0) return;
+    setExpandedSubProjects((prev) => {
+      const next = new Set(prev);
+      fresh.forEach((id) => next.add(id));
+      return next;
+    });
+  }, [subProjects]);
 
   function updateFilters(next: TaskFilters) {
     setFilters(next);
@@ -504,6 +755,149 @@ export function TableView({
       })),
     [categories, filteredTasks, isDone],
   );
+
+  // Two nesting levels: each sub-project owns an ordered slice of `groups`,
+  // and anything whose sub-project was deleted (schema-v17.sql unlinks rather
+  // than destroys) falls back to the Ungrouped bucket. Uncategorized sits
+  // parallel to sub-projects, not inside one — it isn't under any category,
+  // so it isn't under any sub-project either.
+  const subProjectSections = useMemo(() => {
+    const ordered = [...subProjects].sort((a, b) => a.position - b.position);
+    const bySubProject = new Map(ordered.map((sp) => [sp.id, { subProject: sp, groups: [] as typeof groups }]));
+    const ungrouped: typeof groups = [];
+    for (const g of groups) {
+      if (g.category.id === UNCATEGORIZED.id) continue;
+      const bucket = g.category.sub_project_id && bySubProject.get(g.category.sub_project_id);
+      if (bucket) bucket.groups.push(g);
+      else ungrouped.push(g);
+    }
+    return {
+      sections: Array.from(bySubProject.values()),
+      ungrouped,
+      uncategorized: groups.find((g) => g.category.id === UNCATEGORIZED.id) ?? null,
+    };
+  }, [groups, subProjects]);
+
+  function toggleSubProjectCollapsed(subProjectId: string) {
+    setExpandedSubProjects((prev) => {
+      const next = new Set(prev);
+      if (next.has(subProjectId)) next.delete(subProjectId);
+      else next.add(subProjectId);
+      return next;
+    });
+  }
+
+  function startSubProjectRename(subProject: SubProjectRecord) {
+    setSubProjectRenamingId(subProject.id);
+    setSubProjectRenameValue(subProject.name);
+    setSubProjectRenameError(null);
+  }
+
+  function handleSubProjectRename(subProjectId: string) {
+    const name = subProjectRenameValue.trim();
+    const current = subProjects.find((sp) => sp.id === subProjectId);
+    if (!name || name === current?.name) {
+      setSubProjectRenamingId(null);
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await renameSubProject(projectId, subProjectId, name);
+      if (result.error) {
+        setSubProjectRenameError(result.error);
+        return;
+      }
+      if (result.data) {
+        onSubProjectsChange((prev) => upsertById(prev, result.data as SubProjectRecord));
+      }
+      setSubProjectRenamingId(null);
+      setSubProjectRenameError(null);
+    });
+  }
+
+  function handleDeleteSubProject(subProjectId: string) {
+    onSubProjectsChange((prev) => prev.filter((sp) => sp.id !== subProjectId));
+    onCategoriesChange((prev) =>
+      prev.map((c) => (c.sub_project_id === subProjectId ? { ...c, sub_project_id: null } : c)),
+    );
+    startTransition(() => {
+      deleteSubProject(projectId, subProjectId);
+    });
+  }
+
+  // Shared by sub-project reorder and category reorder/regroup — disambiguated
+  // by which id list the dragged item's id shows up in, same "fully renumber
+  // the touched container" shape kanban-view.tsx uses for task drag-drop.
+  function handleStructureDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over) return;
+    const activeId = String(active.id);
+    const overId = String(over.id);
+    if (activeId === overId) return;
+
+    if (subProjects.some((sp) => sp.id === activeId)) {
+      const ids = subProjects.map((sp) => sp.id).sort((a, b) => {
+        const pa = subProjects.find((sp) => sp.id === a)!.position;
+        const pb = subProjects.find((sp) => sp.id === b)!.position;
+        return pa - pb;
+      });
+      const overIsSubProject = subProjects.some((sp) => sp.id === overId);
+      if (!overIsSubProject) return;
+      const from = ids.indexOf(activeId);
+      const to = ids.indexOf(overId);
+      if (from === -1 || to === -1) return;
+      const reordered = [...ids];
+      const [moved] = reordered.splice(from, 1);
+      reordered.splice(to, 0, moved);
+
+      onSubProjectsChange((prev) => {
+        const byId = new Map(prev.map((sp) => [sp.id, sp]));
+        return reordered.map((id, i) => ({ ...byId.get(id)!, position: i }));
+      });
+      startTransition(() => {
+        reorderSubProjects(projectId, reordered);
+      });
+      return;
+    }
+
+    const activeCategory = categories.find((c) => c.id === activeId);
+    if (!activeCategory) return;
+
+    let targetSubProjectId: string | null = null;
+    const overCategory = categories.find((c) => c.id === overId);
+    if (overCategory) {
+      targetSubProjectId = overCategory.sub_project_id;
+    } else if (overId.startsWith("subproject-drop:")) {
+      targetSubProjectId = overId.slice("subproject-drop:".length);
+    } else if (subProjects.some((sp) => sp.id === overId)) {
+      targetSubProjectId = overId;
+    }
+    // The Ungrouped bucket isn't a real sub_projects row (it's the fallback
+    // display for a category whose sub-project was deleted) — there's no
+    // valid id to persist a drop there against, so it's not a drop target.
+    if (!targetSubProjectId || targetSubProjectId === UNGROUPED_SUB_PROJECT.id) return;
+
+    const destination = categories
+      .filter((c) => c.sub_project_id === targetSubProjectId && c.id !== activeCategory.id)
+      .sort((a, b) => a.position - b.position);
+    const overIndex = overCategory ? destination.findIndex((c) => c.id === overCategory.id) : -1;
+    const insertAt = overIndex === -1 ? destination.length : overIndex;
+    destination.splice(insertAt, 0, { ...activeCategory, sub_project_id: targetSubProjectId });
+
+    const patched = destination.map((c, i) => ({ ...c, sub_project_id: targetSubProjectId, position: i }));
+    const untouched = categories.filter(
+      (c) => c.id !== activeCategory.id && c.sub_project_id !== targetSubProjectId,
+    );
+    onCategoriesChange([...untouched, ...patched]);
+
+    const moved = patched.find((c) => c.id === activeCategory.id)!;
+    startTransition(() => {
+      moveCategory(projectId, moved.id, {
+        subProjectId: moved.sub_project_id as string,
+        position: moved.position,
+      });
+    });
+  }
 
   function toggleCollapsed(categoryId: string) {
     setExpanded((prev) => {
@@ -656,6 +1050,314 @@ export function TableView({
     filters.statusIds.length > 0 ||
     Boolean(filters.importBatchId);
 
+  // Pulled out of the old inline `.map()` callback so the same category-card
+  // JSX can be called from three places now (a sub-project's section, the
+  // Ungrouped bucket, and the standalone Uncategorized group) without
+  // duplicating it. Unchanged body otherwise, just wrapped in SortableItem so
+  // dragging is scoped to a real component (TableView's render can't call
+  // useSortable itself inside a loop).
+  function renderGroup(
+    { category, tasks: groupTasks }: { category: CategoryRecord; tasks: TaskRecord[] },
+    index: number,
+  ) {
+    if (category.id === UNCATEGORIZED.id && groupTasks.length === 0) return null;
+    const isCollapsed = isFiltering
+      ? groupTasks.length === 0
+      : !expanded.has(category.id);
+    const isRenaming = renamingId === category.id;
+    const openCount = groupTasks.filter((t) => !isDone(t)).length;
+    const isReal = category.id !== UNCATEGORIZED.id;
+
+    return (
+      <SortableItem
+        key={category.id}
+        id={category.id}
+        disabled={!canReorderStructure || !isReal}
+      >
+        {(grip) => (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.2) }}
+            style={
+              category.id !== UNCATEGORIZED.id
+                ? { borderLeft: `3px solid ${accentFor(category.id)}` }
+                : undefined
+            }
+            className="min-w-0 overflow-hidden rounded-md border bg-card shadow-sm"
+          >
+            {/* A row rather than one big button: renaming puts a text input
+                in here, and an input nested inside a <button> can't be typed
+                into. Only the title area toggles the group now. */}
+            <div className="flex w-full items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
+              {isRenaming ? (
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Input
+                      autoFocus
+                      value={renameValue}
+                      onChange={(e) => {
+                        setRenameValue(e.target.value);
+                        setRenameError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleRename(category.id);
+                        if (e.key === "Escape") {
+                          setRenamingId(null);
+                          setRenameError(null);
+                        }
+                      }}
+                      aria-label={`Rename ${category.name}`}
+                      className="h-8"
+                    />
+                    <Button
+                      size="sm"
+                      onClick={() => handleRename(category.id)}
+                      disabled={!renameValue.trim()}
+                    >
+                      <Check className="size-3.5" />
+                      Save
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setRenamingId(null);
+                        setRenameError(null);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                  {renameError && (
+                    <p className="text-xs text-destructive">{renameError}</p>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={() => toggleCollapsed(category.id)}
+                  aria-expanded={!isCollapsed}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  {grip}
+                  <motion.span
+                    animate={{ rotate: isCollapsed ? -90 : 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="shrink-0 text-muted-foreground"
+                  >
+                    <ChevronDown className="size-4" />
+                  </motion.span>
+                  <h3 className="truncate text-sm font-semibold">{category.name}</h3>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {openCount} open / {groupTasks.length} task
+                    {groupTasks.length === 1 ? "" : "s"}
+                  </span>
+                </button>
+              )}
+
+              {!isRenaming && (
+                <div className="flex shrink-0 items-center gap-2">
+                  <CategoryDonut tasks={groupTasks} statuses={statuses} />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setAddTaskTo(category);
+                      setExpanded((prev) => new Set(prev).add(category.id));
+                    }}
+                    title={`Add a task to ${category.name}`}
+                  >
+                    <Plus className="size-3.5" />
+                    <span className="hidden sm:inline">Add task</span>
+                  </Button>
+                  {category.id !== UNCATEGORIZED.id && (
+                    <button
+                      onClick={() => startRename(category)}
+                      className="text-muted-foreground hover:text-primary"
+                      aria-label={`Rename ${category.name}`}
+                      title="Rename category"
+                    >
+                      <Pencil className="size-4" />
+                    </button>
+                  )}
+                  {canDelete && category.id !== UNCATEGORIZED.id && (
+                    <button
+                      onClick={() => handleDeleteCategory(category.id)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label={`Delete ${category.name}`}
+                      title="Delete category"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <AnimatePresence initial={false}>
+              {!isCollapsed && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-w-0 overflow-hidden"
+                >
+                  {/* Mobile: stacked cards. */}
+                  <div className="md:hidden">
+                    {groupTasks.map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        statuses={statuses}
+                        visibleColumns={visibleColumns}
+                        canDelete={canDelete}
+                        isSelected={selected.has(task.id)}
+                        isDone={isDone(task)}
+                        commentCount={commentCounts[task.id] ?? 0}
+                        deleteRequested={requestedDeleteIds.has(task.id)}
+                        onToggleSelect={toggleSelected}
+                        onOpenTask={onOpenTask}
+                        onPatch={patch}
+                        onDelete={handleDeleteTask}
+                        onRequestDelete={handleRequestDelete}
+                      />
+                    ))}
+                    <div className="flex flex-col gap-2 p-3">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={newTaskName[category.id] ?? ""}
+                          onChange={(e) =>
+                            setNewTaskName((prev) => ({
+                              ...prev,
+                              [category.id]: e.target.value,
+                            }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleAddTask(category.id);
+                          }}
+                          placeholder="Add task"
+                          aria-label={`Add a task to ${category.name}`}
+                          className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
+                        />
+                        <Button
+                          size="sm"
+                          onClick={() => handleAddTask(category.id)}
+                          disabled={!(newTaskName[category.id] ?? "").trim()}
+                        >
+                          <Plus className="size-3.5" />
+                          Add
+                        </Button>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="self-start"
+                        onClick={() => setAddTaskTo(category)}
+                      >
+                        Add with details…
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* md and up: the full table. */}
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full min-w-[840px] border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b text-left text-xs text-muted-foreground">
+                          <th className="w-8 px-3 py-2" />
+                          <th className="w-10 px-3 py-2 font-medium">#</th>
+                          <th className="w-24 px-3 py-2 font-medium">Created</th>
+                          <th className="px-3 py-2 font-medium">Task name</th>
+                          {visibleColumns.has("description") && (
+                            <th className="px-3 py-2 font-medium">Description</th>
+                          )}
+                          {visibleColumns.has("priority") && (
+                            <th className="w-28 px-3 py-2 font-medium">Priority</th>
+                          )}
+                          {visibleColumns.has("status") && (
+                            <th className="w-40 px-3 py-2 font-medium">Status</th>
+                          )}
+                          {visibleColumns.has("dueDate") && (
+                            <th className="w-32 px-3 py-2 font-medium">Due date</th>
+                          )}
+                          {visibleColumns.has("comments") && (
+                            <th className="w-20 px-3 py-2 font-medium">Comments</th>
+                          )}
+                          <th className="w-10 px-3 py-2" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {groupTasks.map((task) => (
+                          <TaskRow
+                            key={task.id}
+                            task={task}
+                            statuses={statuses}
+                            visibleColumns={visibleColumns}
+                            canDelete={canDelete}
+                            isSelected={selected.has(task.id)}
+                            isDone={isDone(task)}
+                            commentCount={commentCounts[task.id] ?? 0}
+                            deleteRequested={requestedDeleteIds.has(task.id)}
+                            onToggleSelect={toggleSelected}
+                            onOpenTask={onOpenTask}
+                            onPatch={patch}
+                            onDelete={handleDeleteTask}
+                            onRequestDelete={handleRequestDelete}
+                          />
+                        ))}
+                        <tr>
+                          <td colSpan={colSpan} className="px-3 py-2">
+                            {/* Typing and pressing Enter still works, but it
+                                is no longer the only way in: Add commits the
+                                line, and Add with details opens the full form
+                                with a confirm button. */}
+                            <div className="flex items-center gap-2">
+                              <input
+                                value={newTaskName[category.id] ?? ""}
+                                onChange={(e) =>
+                                  setNewTaskName((prev) => ({
+                                    ...prev,
+                                    [category.id]: e.target.value,
+                                  }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") handleAddTask(category.id);
+                                }}
+                                placeholder="Add task"
+                                aria-label={`Add a task to ${category.name}`}
+                                className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
+                              />
+                              <Button
+                                size="sm"
+                                onClick={() => handleAddTask(category.id)}
+                                disabled={!(newTaskName[category.id] ?? "").trim()}
+                              >
+                                <Plus className="size-3.5" />
+                                Add
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setAddTaskTo(category)}
+                              >
+                                Add with details…
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </SortableItem>
+    );
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <TableToolbar
@@ -681,304 +1383,97 @@ export function TableView({
         </p>
       )}
 
-      <div className="flex min-w-0 flex-col gap-5">
-        {groups.map(({ category, tasks: groupTasks }, index) => {
-          if (category.id === UNCATEGORIZED.id && groupTasks.length === 0) return null;
-          const isCollapsed = isFiltering
-            ? groupTasks.length === 0
-            : !expanded.has(category.id);
-          const isRenaming = renamingId === category.id;
-          const openCount = groupTasks.filter((t) => !isDone(t)).length;
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragEnd={handleStructureDragEnd}
+      >
+        <div className="flex min-w-0 flex-col gap-5">
+          <SortableContext
+            items={subProjectSections.sections.map((s) => s.subProject.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {subProjectSections.sections.map((section) => (
+              <SubProjectSection
+                key={section.subProject.id}
+                projectId={projectId}
+                subProject={section.subProject}
+                isCollapsed={!expandedSubProjects.has(section.subProject.id)}
+                isRenaming={subProjectRenamingId === section.subProject.id}
+                renameValue={subProjectRenameValue}
+                renameError={subProjectRenameError}
+                canDelete={canDelete}
+                canReorderStructure={canReorderStructure}
+                readOnly={false}
+                categories={categories}
+                onToggleCollapsed={() => toggleSubProjectCollapsed(section.subProject.id)}
+                onStartRename={() => startSubProjectRename(section.subProject)}
+                onRenameChange={setSubProjectRenameValue}
+                onRenameSubmit={() => handleSubProjectRename(section.subProject.id)}
+                onRenameCancel={() => {
+                  setSubProjectRenamingId(null);
+                  setSubProjectRenameError(null);
+                }}
+                onDelete={() => handleDeleteSubProject(section.subProject.id)}
+                onCategoryCreated={(category) =>
+                  onCategoriesChange((prev) => upsertById(prev, category))
+                }
+              >
+                <SortableContext
+                  items={section.groups.map((g) => g.category.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {section.groups.length === 0 ? (
+                    <p className="rounded-xl border border-dashed px-3 py-3 text-xs text-muted-foreground">
+                      No categories here yet.
+                    </p>
+                  ) : (
+                    section.groups.map(renderGroup)
+                  )}
+                </SortableContext>
+              </SubProjectSection>
+            ))}
+          </SortableContext>
 
-          return (
-            <motion.div
-              key={category.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.2) }}
-              style={
-                category.id !== UNCATEGORIZED.id
-                  ? { borderLeft: `3px solid ${accentFor(category.id)}` }
-                  : undefined
-              }
-              className="min-w-0 overflow-hidden rounded-md border bg-card shadow-sm"
+          {subProjectSections.ungrouped.length > 0 && (
+            <SubProjectSection
+              projectId={projectId}
+              subProject={UNGROUPED_SUB_PROJECT}
+              isCollapsed={!expandedSubProjects.has(UNGROUPED_SUB_PROJECT.id)}
+              isRenaming={false}
+              renameValue=""
+              renameError={null}
+              canDelete={canDelete}
+              canReorderStructure={canReorderStructure}
+              readOnly
+              categories={categories}
+              onToggleCollapsed={() => toggleSubProjectCollapsed(UNGROUPED_SUB_PROJECT.id)}
+              onStartRename={() => {}}
+              onRenameChange={() => {}}
+              onRenameSubmit={() => {}}
+              onRenameCancel={() => {}}
+              onDelete={() => {}}
+              onCategoryCreated={() => {}}
             >
-              {/* A row rather than one big button: renaming puts a text input
-                  in here, and an input nested inside a <button> can't be typed
-                  into. Only the title area toggles the group now. */}
-              <div className="flex w-full items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
-                {isRenaming ? (
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Input
-                        autoFocus
-                        value={renameValue}
-                        onChange={(e) => {
-                          setRenameValue(e.target.value);
-                          setRenameError(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleRename(category.id);
-                          if (e.key === "Escape") {
-                            setRenamingId(null);
-                            setRenameError(null);
-                          }
-                        }}
-                        aria-label={`Rename ${category.name}`}
-                        className="h-8"
-                      />
-                      <Button
-                        size="sm"
-                        onClick={() => handleRename(category.id)}
-                        disabled={!renameValue.trim()}
-                      >
-                        <Check className="size-3.5" />
-                        Save
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setRenamingId(null);
-                          setRenameError(null);
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                    {renameError && (
-                      <p className="text-xs text-destructive">{renameError}</p>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => toggleCollapsed(category.id)}
-                    aria-expanded={!isCollapsed}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                  >
-                    <motion.span
-                      animate={{ rotate: isCollapsed ? -90 : 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="shrink-0 text-muted-foreground"
-                    >
-                      <ChevronDown className="size-4" />
-                    </motion.span>
-                    <h3 className="truncate text-sm font-semibold">{category.name}</h3>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {openCount} open / {groupTasks.length} task
-                      {groupTasks.length === 1 ? "" : "s"}
-                    </span>
-                  </button>
-                )}
+              <SortableContext
+                items={subProjectSections.ungrouped.map((g) => g.category.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {subProjectSections.ungrouped.map(renderGroup)}
+              </SortableContext>
+            </SubProjectSection>
+          )}
 
-                {!isRenaming && (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <CategoryDonut tasks={groupTasks} statuses={statuses} />
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setAddTaskTo(category);
-                        setExpanded((prev) => new Set(prev).add(category.id));
-                      }}
-                      title={`Add a task to ${category.name}`}
-                    >
-                      <Plus className="size-3.5" />
-                      <span className="hidden sm:inline">Add task</span>
-                    </Button>
-                    {category.id !== UNCATEGORIZED.id && (
-                      <button
-                        onClick={() => startRename(category)}
-                        className="text-muted-foreground hover:text-primary"
-                        aria-label={`Rename ${category.name}`}
-                        title="Rename category"
-                      >
-                        <Pencil className="size-4" />
-                      </button>
-                    )}
-                    {canDelete && category.id !== UNCATEGORIZED.id && (
-                      <button
-                        onClick={() => handleDeleteCategory(category.id)}
-                        className="text-muted-foreground hover:text-destructive"
-                        aria-label={`Delete ${category.name}`}
-                        title="Delete category"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+          {subProjectSections.uncategorized && renderGroup(subProjectSections.uncategorized, 0)}
 
-              <AnimatePresence initial={false}>
-                {!isCollapsed && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="min-w-0 overflow-hidden"
-                  >
-                    {/* Mobile: stacked cards. */}
-                    <div className="md:hidden">
-                      {groupTasks.map((task) => (
-                        <TaskCard
-                          key={task.id}
-                          task={task}
-                          statuses={statuses}
-                          visibleColumns={visibleColumns}
-                          canDelete={canDelete}
-                          isSelected={selected.has(task.id)}
-                          isDone={isDone(task)}
-                          commentCount={commentCounts[task.id] ?? 0}
-                          deleteRequested={requestedDeleteIds.has(task.id)}
-                          onToggleSelect={toggleSelected}
-                          onOpenTask={onOpenTask}
-                          onPatch={patch}
-                          onDelete={handleDeleteTask}
-                          onRequestDelete={handleRequestDelete}
-                        />
-                      ))}
-                      <div className="flex flex-col gap-2 p-3">
-                        <div className="flex items-center gap-2">
-                          <input
-                            value={newTaskName[category.id] ?? ""}
-                            onChange={(e) =>
-                              setNewTaskName((prev) => ({
-                                ...prev,
-                                [category.id]: e.target.value,
-                              }))
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") handleAddTask(category.id);
-                            }}
-                            placeholder="Add task"
-                            aria-label={`Add a task to ${category.name}`}
-                            className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
-                          />
-                          <Button
-                            size="sm"
-                            onClick={() => handleAddTask(category.id)}
-                            disabled={!(newTaskName[category.id] ?? "").trim()}
-                          >
-                            <Plus className="size-3.5" />
-                            Add
-                          </Button>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="self-start"
-                          onClick={() => setAddTaskTo(category)}
-                        >
-                          Add with details…
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* md and up: the full table. */}
-                    <div className="hidden overflow-x-auto md:block">
-                      <table className="w-full min-w-[840px] border-collapse text-sm">
-                        <thead>
-                          <tr className="border-b text-left text-xs text-muted-foreground">
-                            <th className="w-8 px-3 py-2" />
-                            <th className="w-10 px-3 py-2 font-medium">#</th>
-                            <th className="w-24 px-3 py-2 font-medium">Created</th>
-                            <th className="px-3 py-2 font-medium">Task name</th>
-                            {visibleColumns.has("description") && (
-                              <th className="px-3 py-2 font-medium">Description</th>
-                            )}
-                            {visibleColumns.has("priority") && (
-                              <th className="w-28 px-3 py-2 font-medium">Priority</th>
-                            )}
-                            {visibleColumns.has("status") && (
-                              <th className="w-40 px-3 py-2 font-medium">Status</th>
-                            )}
-                            {visibleColumns.has("dueDate") && (
-                              <th className="w-32 px-3 py-2 font-medium">Due date</th>
-                            )}
-                            {visibleColumns.has("comments") && (
-                              <th className="w-20 px-3 py-2 font-medium">Comments</th>
-                            )}
-                            <th className="w-10 px-3 py-2" />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {groupTasks.map((task) => (
-                            <TaskRow
-                              key={task.id}
-                              task={task}
-                              statuses={statuses}
-                              visibleColumns={visibleColumns}
-                              canDelete={canDelete}
-                              isSelected={selected.has(task.id)}
-                              isDone={isDone(task)}
-                              commentCount={commentCounts[task.id] ?? 0}
-                              deleteRequested={requestedDeleteIds.has(task.id)}
-                              onToggleSelect={toggleSelected}
-                              onOpenTask={onOpenTask}
-                              onPatch={patch}
-                              onDelete={handleDeleteTask}
-                              onRequestDelete={handleRequestDelete}
-                            />
-                          ))}
-                          <tr>
-                            <td colSpan={colSpan} className="px-3 py-2">
-                              {/* Typing and pressing Enter still works, but it
-                                  is no longer the only way in: Add commits the
-                                  line, and Add with details opens the full form
-                                  with a confirm button. */}
-                              <div className="flex items-center gap-2">
-                                <input
-                                  value={newTaskName[category.id] ?? ""}
-                                  onChange={(e) =>
-                                    setNewTaskName((prev) => ({
-                                      ...prev,
-                                      [category.id]: e.target.value,
-                                    }))
-                                  }
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") handleAddTask(category.id);
-                                  }}
-                                  placeholder="Add task"
-                                  aria-label={`Add a task to ${category.name}`}
-                                  className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
-                                />
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleAddTask(category.id)}
-                                  disabled={!(newTaskName[category.id] ?? "").trim()}
-                                >
-                                  <Plus className="size-3.5" />
-                                  Add
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => setAddTaskTo(category)}
-                                >
-                                  Add with details…
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          );
-        })}
-
-        {categories.length === 0 && (
-          <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">
-            No categories yet, use <strong>Add category</strong> at the top of this page to make
-            the first one.
-          </p>
-        )}
-      </div>
+          {categories.length === 0 && (
+            <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">
+              No categories yet, use <strong>Add category</strong> inside a sub-project above to
+              make the first one.
+            </p>
+          )}
+        </div>
+      </DndContext>
 
       {/* Keyed by category so reopening it for a different group starts from a
           blank form rather than the last one's half-typed fields. */}

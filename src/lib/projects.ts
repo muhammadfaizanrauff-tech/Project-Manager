@@ -21,6 +21,11 @@ export type ProjectListItem = {
   member_count: number;
   task_total: number;
   task_done: number;
+  /** Mirrors can_access_project() (schema-v16.sql) — true if the viewer can
+   *  actually open this project, not just see that it exists. Every org
+   *  member now gets the row back (projects_select widened in schema-v16),
+   *  so the list needs its own flag to tell a real card from a locked one. */
+  isAccessible: boolean;
 };
 
 // A project's managers live in project_managers (schema-v9.sql) — one row per
@@ -47,7 +52,7 @@ async function managersByProject(
   return grouped;
 }
 
-const PROJECT_COLUMNS = "id, name, logo_url, start_date, end_date, organization_id";
+const PROJECT_COLUMNS = "id, name, logo_url, start_date, end_date, organization_id, created_by";
 
 /**
  * Projects, with `folder_id` when the database has it.
@@ -83,6 +88,7 @@ async function selectProjectRows(supabase: Awaited<ReturnType<typeof createClien
 
 export async function listProjects(): Promise<ProjectListItem[]> {
   const supabase = await createClient();
+  const profile = await getCurrentProfile();
 
   const { rows } = await selectProjectRows(supabase);
   if (!rows) return [];
@@ -91,17 +97,32 @@ export async function listProjects(): Promise<ProjectListItem[]> {
   // missing folder list must not take the projects page down with it.
   const foldersQuery = await supabase.from("project_folders").select("id, name");
 
-  const [managers, { data: orgs }] = await Promise.all([
-    managersByProject(
-      supabase,
-      rows.map((p) => p.id),
-    ),
-    supabase.from("organizations").select("id, name"),
-  ]);
+  const [managers, { data: orgs }, { data: myOrgRows }, { data: myManagerRows }, { data: myMemberRows }] =
+    await Promise.all([
+      managersByProject(
+        supabase,
+        rows.map((p) => p.id),
+      ),
+      supabase.from("organizations").select("id, name"),
+      // The viewer's own rows, always readable under RLS regardless of role —
+      // used below to compute isAccessible without a separate query per project.
+      profile
+        ? supabase.from("organization_members").select("org_id").eq("user_id", profile.id)
+        : Promise.resolve({ data: [] }),
+      profile
+        ? supabase.from("project_managers").select("project_id").eq("user_id", profile.id)
+        : Promise.resolve({ data: [] }),
+      profile
+        ? supabase.from("project_members").select("project_id").eq("user_id", profile.id)
+        : Promise.resolve({ data: [] }),
+    ]);
   const orgNameById = new Map((orgs ?? []).map((o) => [o.id, o.name]));
   const folderNameById = new Map(
     (foldersQuery.data ?? []).map((f) => [f.id as string, f.name as string]),
   );
+  const myOrgIds = new Set((myOrgRows ?? []).map((r) => r.org_id));
+  const myManagedProjectIds = new Set((myManagerRows ?? []).map((r) => r.project_id));
+  const myMemberProjectIds = new Set((myMemberRows ?? []).map((r) => r.project_id));
 
   const projects = rows as unknown as {
     id: string;
@@ -110,6 +131,7 @@ export async function listProjects(): Promise<ProjectListItem[]> {
     start_date: string;
     end_date: string | null;
     organization_id: string | null;
+    created_by: string | null;
     folder_id?: string | null;
   }[];
 
@@ -132,6 +154,17 @@ export async function listProjects(): Promise<ProjectListItem[]> {
           (t) => (t.statuses as unknown as { label: string } | null)?.label === "Done",
         ).length ?? 0;
 
+      // Mirrors can_access_project() (schema-v16.sql) exactly: admin, an
+      // org-matching sub_admin, this project's manager/member, or its creator.
+      const isAccessible =
+        profile?.role === "admin" ||
+        (profile?.role === "sub_admin" &&
+          !!p.organization_id &&
+          myOrgIds.has(p.organization_id)) ||
+        myManagedProjectIds.has(p.id) ||
+        myMemberProjectIds.has(p.id) ||
+        p.created_by === profile?.id;
+
       return {
         id: p.id,
         name: p.name,
@@ -148,6 +181,7 @@ export async function listProjects(): Promise<ProjectListItem[]> {
         member_count: memberCount ?? 0,
         task_total: taskTotal,
         task_done: taskDone,
+        isAccessible,
       };
     }),
   );
@@ -158,7 +192,7 @@ export async function listProjects(): Promise<ProjectListItem[]> {
 export type AssignablePerson = {
   id: string;
   full_name: string | null;
-  role: "admin" | "manager" | "member";
+  role: "admin" | "sub_admin" | "manager" | "member";
   org_ids: string[];
 };
 

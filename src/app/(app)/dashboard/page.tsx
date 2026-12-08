@@ -12,6 +12,9 @@ import { GlobalImportDialog } from "./global-import-dialog";
 
 const ROLE_BLURB: Record<string, string> = {
   admin: "Everything across every organization and project.",
+  // Not yet org-wide — can_see_all_tasks (schema-v12) wasn't widened for
+  // sub_admin, so their dashboard scope is the same as a manager's today.
+  sub_admin: "The projects you manage and the work happening inside them.",
   manager: "The projects you manage and the work happening inside them.",
   member: "The projects you're on and the work assigned to you.",
 };

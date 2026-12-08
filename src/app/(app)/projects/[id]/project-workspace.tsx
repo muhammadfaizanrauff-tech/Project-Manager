@@ -10,8 +10,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createClient } from "@/lib/supabase/client";
 import { upsertById } from "@/lib/utils";
 import type { ImportBatch } from "@/lib/imports";
-import type { CategoryRecord, Status, TaskRecord } from "@/lib/tasks";
-import { AddCategoryButton } from "./add-category-button";
+import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
+import { AddSubProjectButton } from "./add-sub-project-button";
 import { listComments } from "./comment-actions";
 import { ExportMenu } from "./export-menu";
 import { ImportDialog } from "./import-dialog";
@@ -33,12 +33,14 @@ export function ProjectWorkspace({
   projectId,
   projectName,
   initialCategories,
+  initialSubProjects,
   initialTasks,
   statuses,
   members,
   initialCommentCounts,
   initialLabels,
   canDelete,
+  canReorderStructure,
   canImport,
   canSeeAllTasks,
   importBatches,
@@ -50,12 +52,16 @@ export function ProjectWorkspace({
   projectId: string;
   projectName: string;
   initialCategories: CategoryRecord[];
+  initialSubProjects: SubProjectRecord[];
   initialTasks: TaskRecord[];
   statuses: Status[];
   members: { id: string; full_name: string | null; role: string }[];
   initialCommentCounts: Record<string, number>;
   initialLabels: { id: string; project_id: string; name: string; color: string }[];
   canDelete: boolean;
+  /** Manager, sub_admin or admin — the only ones who may drag-reorder
+   *  categories/sub-projects. Everyone else still sees and uses them. */
+  canReorderStructure: boolean;
   canImport: boolean;
   /** False for someone who only sees their own tasks (schema-v12) — the empty
    *  categories left over from that are hidden rather than shown as noise. */
@@ -67,6 +73,7 @@ export function ProjectWorkspace({
   organizationName: string | null;
 }) {
   const [categories, setCategories] = useState(initialCategories);
+  const [subProjects, setSubProjects] = useState(initialSubProjects);
   const [tasks, setTasks] = useState(initialTasks);
   const [commentCounts, setCommentCounts] = useState(initialCommentCounts);
   const [labels] = useState(initialLabels);
@@ -106,6 +113,18 @@ export function ProjectWorkspace({
               return prev.filter((c) => c.id !== (payload.old as CategoryRecord).id);
             }
             return upsertById(prev, payload.new as CategoryRecord);
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "sub_projects", filter: `project_id=eq.${projectId}` },
+        (payload) => {
+          setSubProjects((prev) => {
+            if (payload.eventType === "DELETE") {
+              return prev.filter((sp) => sp.id !== (payload.old as SubProjectRecord).id);
+            }
+            return upsertById(prev, payload.new as SubProjectRecord);
           });
         },
       )
@@ -199,17 +218,18 @@ export function ProjectWorkspace({
                 rows to start a new group. */}
             {view === "table" && (
               <>
-                <AddCategoryButton
+                <AddSubProjectButton
                   projectId={projectId}
-                  categories={categories}
-                  onCreated={(category) =>
-                    setCategories((prev) => upsertById(prev, category))
+                  subProjects={subProjects}
+                  onCreated={(subProject) =>
+                    setSubProjects((prev) => upsertById(prev, subProject))
                   }
                 />
                 <HelpTip topic="tasks">
-                  Categories are the groups tasks sit under in the table. Each name can only be
-                  used once in a project, so adding one that already exists just takes you to it.
-                  Rename one from the pencil beside its heading.
+                  Sub-projects group the categories in this table, and categories group the
+                  tasks under them. Each name can only be used once in a project, so adding one
+                  that already exists just takes you to it. Rename one from the pencil beside
+                  its heading.
                 </HelpTip>
               </>
             )}
@@ -221,13 +241,16 @@ export function ProjectWorkspace({
         <TableView
           projectId={projectId}
           categories={categories}
+          subProjects={subProjects}
           tasks={tasks}
           statuses={statuses}
           members={members}
           canDelete={canDelete}
+          canReorderStructure={canReorderStructure}
           canSeeAllTasks={canSeeAllTasks}
           commentCounts={commentCounts}
           onCategoriesChange={setCategories}
+          onSubProjectsChange={setSubProjects}
           onTasksChange={setTasks}
           onTaskUpdate={updateTaskLocal}
           onOpenTask={handleOpenTask}

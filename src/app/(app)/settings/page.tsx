@@ -15,7 +15,7 @@ import { SettingsTabs } from "./settings-tabs";
 export default async function SettingsPage() {
   const [profile, user] = await Promise.all([getCurrentProfile(), getCurrentUser()]);
   const role = profile?.role ?? "member";
-  const isStaff = role === "admin" || role === "manager";
+  const isStaff = role === "admin" || role === "sub_admin" || role === "manager";
 
   const supabase = await createClient();
 
@@ -32,7 +32,7 @@ export default async function SettingsPage() {
     emailLog,
   ] = await Promise.all([
     isStaff && user
-      ? listManagedUsers(user.id, role as "admin" | "manager")
+      ? listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager")
       : Promise.resolve([]),
     role === "admin"
       ? supabase.from("statuses").select("id, label, color, position").order("position")

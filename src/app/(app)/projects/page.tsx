@@ -12,9 +12,10 @@ import { ProjectsGrid } from "./projects-grid";
 
 export default async function ProjectsPage() {
   const [profile, user] = await Promise.all([getCurrentProfile(), getCurrentUser()]);
-  // Anyone can create a project; only Admins/Managers can staff it with
-  // other people, so members never see the manager/members pickers.
-  const canAssignPeople = profile?.role === "admin" || profile?.role === "manager";
+  // Anyone can create a project; only Admins/Sub-Admins/Managers can staff it
+  // with other people, so members never see the manager/members pickers.
+  const canAssignPeople =
+    profile?.role === "admin" || profile?.role === "sub_admin" || profile?.role === "manager";
   const isAdmin = profile?.role === "admin";
 
   const [
@@ -61,8 +62,10 @@ export default async function ProjectsPage() {
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             Projects
             <HelpTip topic="project-visibility" side="right">
-              You only see projects you&apos;ve been assigned to, as a manager, a member, or
-              because you created it. There is no default view of anyone else&apos;s work.
+              Every project in your organization shows up here. Ones you&apos;re assigned to, as
+              a manager, a member, or because you created it, open normally. The rest show as
+              locked cards, by name and manager only, so you know what exists without seeing
+              inside it.
             </HelpTip>
           </h1>
           <p className="text-sm text-muted-foreground">

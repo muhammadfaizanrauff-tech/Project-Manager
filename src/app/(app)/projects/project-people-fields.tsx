@@ -80,7 +80,7 @@ export function ProjectPeopleFields({
   }, [orgId, eligible]);
 
   const managerOptions: MultiSelectOption[] = eligible
-    .filter((p) => p.role === "manager" || p.role === "admin")
+    .filter((p) => p.role === "manager" || p.role === "admin" || p.role === "sub_admin")
     .map((p) => ({ value: p.id, label: p.full_name || "Unnamed user", hint: p.role }));
 
   const memberOptions: MultiSelectOption[] = eligible.map((p) => ({
