@@ -47,7 +47,7 @@ export function StatusesTab({ statuses }: { statuses: StatusRow[] }) {
             Two labels are load-bearing: <strong>Done</strong> is what every completion figure
             counts and what closes a recurring task, and{" "}
             <strong>Waiting for Feedback</strong> / <strong>Feedback Asked</strong> email the
-            project&apos;s manager. Renaming Done will make your dashboards read zero.
+            assignment&apos;s manager. Renaming Done will make your dashboards read zero.
           </HelpTip>
         </>
       }

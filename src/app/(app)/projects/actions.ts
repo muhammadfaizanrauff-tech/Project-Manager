@@ -52,7 +52,7 @@ export async function createProject(
   const logo = formData.get("logo");
 
   if (!name) {
-    return { error: "Project name is required." };
+    return { error: "Assignment name is required." };
   }
 
   // A project belongs to exactly one organization, but only Admins and
@@ -269,7 +269,7 @@ export async function updateProject(
   if (!projectId) return { error: "Missing project." };
 
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) return { error: "Project name is required." };
+  if (!name) return { error: "Assignment name is required." };
 
   // Same split as project creation: only Admins, Sub-Admins and Managers hand
   // a project to a manager or change who's staffed on it. RLS
@@ -459,7 +459,7 @@ export async function cloneProject(projectId: string) {
     .select("name, logo_url, manager_id, organization_id")
     .eq("id", projectId)
     .single();
-  if (!original) return { error: "Project not found." };
+  if (!original) return { error: "Assignment not found." };
 
   const { data: newProject, error: projectError } = await supabase
     .from("projects")
@@ -472,7 +472,7 @@ export async function cloneProject(projectId: string) {
     })
     .select("id")
     .single();
-  if (projectError || !newProject) return { error: "Could not clone the project." };
+  if (projectError || !newProject) return { error: "Could not clone the assignment." };
 
   const [{ data: members }, { data: managers }] = await Promise.all([
     supabase.from("project_members").select("user_id").eq("project_id", projectId),

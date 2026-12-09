@@ -328,7 +328,7 @@ function ProjectCard({
     return (
       <Card
         className="relative h-full gap-0 rounded-md p-0 opacity-60 shadow-none"
-        title="You don't have access to this project"
+        title="You don't have access to this assignment"
         aria-label={`${project.name} (no access)`}
       >
         <div className="flex items-start gap-3 p-4 pb-3">
@@ -431,7 +431,7 @@ function ProjectRow({
     return (
       <div
         className="flex items-center gap-3 rounded-md border bg-card px-3 py-2.5 opacity-60"
-        title="You don't have access to this project"
+        title="You don't have access to this assignment"
         aria-label={`${project.name} (no access)`}
       >
         <ProjectTile project={project} size="sm" />
@@ -899,19 +899,19 @@ export function ProjectsGrid({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search projects, people…"
+            placeholder="Search assignments, people…"
             className="h-8 pl-8 text-sm"
           />
         </div>
 
         <Segmented
-          ariaLabel="Which projects to show"
+          ariaLabel="Which assignments to show"
           value={scope}
           onChange={setScope}
           options={[
-            { value: "all", label: "All", title: "Every project you're on" },
+            { value: "all", label: "All", title: "Every assignment you're on" },
             { value: "starred", label: "Starred", title: "Only your favorites" },
-            { value: "late", label: "Overdue", title: "Only projects past their end date" },
+            { value: "late", label: "Overdue", title: "Only assignments past their end date" },
           ]}
         />
 
@@ -946,12 +946,12 @@ export function ProjectsGrid({
         <Card className="flex flex-col items-center gap-2 rounded-md border-dashed py-12 text-center">
           <p className="text-sm text-muted-foreground">
             {scope === "starred"
-              ? "No starred projects yet, tap a star to pin one here."
+              ? "No starred assignments yet, tap a star to pin one here."
               : scope === "late"
                 ? "Nothing is overdue."
                 : folderFilter !== "all" && query.trim() === ""
-                  ? "This folder is empty, move a project into it from any project's folder menu."
-                  : "No projects match that search."}
+                  ? "This folder is empty, move an assignment into it from any assignment's folder menu."
+                  : "No assignments match that search."}
           </p>
           {filtering && (
             <button

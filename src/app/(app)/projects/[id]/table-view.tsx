@@ -515,7 +515,7 @@ function SubProjectSection({
                 onClick={onStartRename}
                 className="text-muted-foreground hover:text-primary"
                 aria-label={`Rename ${subProject.name}`}
-                title="Rename sub-project"
+                title="Rename sub-assignment"
               >
                 <Pencil className="size-4" />
               </button>
@@ -525,7 +525,7 @@ function SubProjectSection({
                 onClick={onDelete}
                 className="text-muted-foreground hover:text-destructive"
                 aria-label={`Delete ${subProject.name}`}
-                title="Delete sub-project"
+                title="Delete sub-assignment"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -1468,7 +1468,7 @@ export function TableView({
 
           {categories.length === 0 && (
             <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">
-              No categories yet, use <strong>Add category</strong> inside a sub-project above to
+              No categories yet, use <strong>Add category</strong> inside a sub-assignment above to
               make the first one.
             </p>
           )}

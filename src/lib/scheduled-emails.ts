@@ -188,12 +188,27 @@ export async function sendAdminDigests() {
       )
       .join("");
 
-    const { data: admins } = await service.from("profiles").select("id").eq("role", "admin");
-    for (const admin of admins ?? []) {
-      const name = await getUserName(admin.id);
+    // Every global Admin, plus this organization's own Sub-Admins — a digest
+    // is scoped to one organization already, so its Sub-Admin(s) want it as
+    // much as the Admin does.
+    const [{ data: admins }, { data: orgMembers }] = await Promise.all([
+      service.from("profiles").select("id").eq("role", "admin"),
+      service
+        .from("organization_members")
+        .select("profiles:user_id(id, role)")
+        .eq("org_id", org.id),
+    ]);
+    const subAdminIds = (orgMembers ?? [])
+      .map((r) => r.profiles as unknown as { id: string; role: string } | null)
+      .filter((p) => p?.role === "sub_admin")
+      .map((p) => p!.id);
+    const recipients = Array.from(new Set([...(admins ?? []).map((a) => a.id), ...subAdminIds]));
+
+    for (const recipientId of recipients) {
+      const name = await getUserName(recipientId);
       await sendTemplatedEmail(
         "admin_digest",
-        admin.id,
+        recipientId,
         {
           recipient_name: name ?? "there",
           organization_name: org.name,

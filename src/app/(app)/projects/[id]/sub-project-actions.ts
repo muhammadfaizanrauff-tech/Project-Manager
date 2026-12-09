@@ -41,7 +41,7 @@ async function findSubProjectByName(
 export async function createSubProject(projectId: string, name: string) {
   const supabase = await client();
   const trimmed = name.trim();
-  if (!trimmed) return { error: "Give the sub-project a name." };
+  if (!trimmed) return { error: "Give the sub-assignment a name." };
 
   const existing = await findSubProjectByName(supabase, projectId, trimmed);
   if (existing) return { data: existing };
@@ -86,11 +86,11 @@ export async function renameSubProject(
 ) {
   const supabase = await client();
   const trimmed = name.trim();
-  if (!trimmed) return { error: "Give the sub-project a name." };
+  if (!trimmed) return { error: "Give the sub-assignment a name." };
 
   const clash = await findSubProjectByName(supabase, projectId, trimmed);
   if (clash && clash.id !== subProjectId) {
-    return { error: `There's already a sub-project called "${clash.name}".` };
+    return { error: `There's already a sub-assignment called "${clash.name}".` };
   }
 
   const { data, error } = await supabase

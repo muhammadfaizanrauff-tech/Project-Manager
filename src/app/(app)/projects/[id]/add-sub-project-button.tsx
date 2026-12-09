@@ -72,18 +72,18 @@ export function AddSubProjectButton({
     >
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <FolderPlus className="size-3.5" />
-        Add sub-project
+        Add sub-assignment
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Add a sub-project</DialogTitle>
+          <DialogTitle>Add a sub-assignment</DialogTitle>
           <DialogDescription>
-            Sub-projects group the categories in this project. Each name can only be used once.
+            Sub-assignments group the categories in this assignment. Each name can only be used once.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="new-sub-project-name">Sub-project name</Label>
+          <Label htmlFor="new-sub-project-name">Sub-assignment name</Label>
           <Input
             id="new-sub-project-name"
             autoFocus
@@ -109,7 +109,7 @@ export function AddSubProjectButton({
           </Button>
           <Button onClick={submit} disabled={pending || !name.trim()}>
             {pending && <Loader2 className="size-4 animate-spin" />}
-            Add sub-project
+            Add sub-assignment
           </Button>
         </DialogFooter>
       </DialogContent>

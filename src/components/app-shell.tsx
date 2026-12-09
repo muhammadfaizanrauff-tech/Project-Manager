@@ -214,7 +214,7 @@ export function AppShell({
 
   const navLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/projects", label: "Projects", icon: FolderKanban },
+    { href: "/projects", label: "Assignments", icon: FolderKanban },
     { href: "/notifications", label: "Notifications", icon: Bell },
     { href: "/settings", label: "Settings", icon: SettingsIcon },
     { href: "/handbook", label: "Handbook", icon: BookOpen },

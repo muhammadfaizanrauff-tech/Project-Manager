@@ -42,13 +42,20 @@ export default async function SettingsPage() {
       .select("id, label, url, created_at")
       .is("project_id", null)
       .order("created_at"),
-    role === "admin"
+    // delete_requests_select/_update (schema-v18.sql) scope a Sub-Admin to
+    // their own organization's requests, so this query reads through the
+    // caller's own RLS view exactly like the Admin's does — just a smaller
+    // result set.
+    role === "admin" || role === "sub_admin"
       ? supabase
           .from("delete_requests")
           .select("id, task_name, kind, created_at, project:project_id(id, name), requester:requested_by(full_name)")
           .eq("status", "pending")
           .order("created_at")
       : Promise.resolve({ data: [] }),
+    // Password requests carry a user's chosen password — stays Admin-only
+    // regardless of org, credential exposure is a different tier than
+    // organization-scoped visibility.
     role === "admin"
       ? supabase
           .from("password_change_requests")
@@ -56,12 +63,16 @@ export default async function SettingsPage() {
           .eq("status", "pending")
           .order("created_at")
       : Promise.resolve({ data: [] }),
-    role === "admin" ? listOrganizationsWithMembers() : Promise.resolve([]),
+    role === "admin" || role === "sub_admin" ? listOrganizationsWithMembers() : Promise.resolve([]),
     isStaff ? listImportBatches() : Promise.resolve([]),
     // Everyone's own activity — RLS keeps this to the caller's own rows.
     listMyAudit(),
+    // Templates are shared workspace-wide, so editing one isn't an
+    // organization-scoped action — stays Admin-only.
     role === "admin" ? listEmailTemplates() : Promise.resolve([]),
-    role === "admin" ? listEmailLog() : Promise.resolve([]),
+    // email_log_select_admin (schema-v18.sql) scopes a Sub-Admin to their
+    // own organization_id.
+    role === "admin" || role === "sub_admin" ? listEmailLog() : Promise.resolve([]),
   ]);
 
   return (

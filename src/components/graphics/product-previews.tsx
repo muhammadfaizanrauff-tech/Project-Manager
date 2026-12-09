@@ -4,7 +4,7 @@
  * DESIGN.md §8: "the graphics are miniature product experiences, not decorative
  * stock icons." Everything here is drawn from what this product actually does —
  * the real status labels seeded in `schema.sql` (Not Started → Done), the real
- * hierarchy (Organization → Folder → Project → Category → Task), the real roles
+ * hierarchy (Organization → Folder → Assignment → Sub-Assignment → Category → Task), the real roles
  * (Admin / Manager / Member) and the real views (Table, Kanban, Dashboard).
  *
  * Nothing here invents a capability the app does not have, and nothing here
@@ -124,7 +124,7 @@ export function CompletionChart() {
         preserveAspectRatio="none"
         className="h-16 w-full"
         role="img"
-        aria-label="Sample chart showing task completion trending upward across a project"
+        aria-label="Sample chart showing task completion trending upward across an assignment"
       >
         <defs>
           <linearGradient id="ds-spark-fill" x1="0" y1="0" x2="0" y2="1">
@@ -198,7 +198,8 @@ export function BoardPreview() {
 export function RolesDiagram() {
   const roles = [
     { name: "Admin", detail: "Full workspace control", icon: ShieldCheck },
-    { name: "Manager", detail: "Runs assigned projects", icon: FolderKanban },
+    { name: "Sub-Admin", detail: "Full control of their org", icon: ShieldCheck },
+    { name: "Manager", detail: "Runs assigned assignments", icon: FolderKanban },
     { name: "Member", detail: "Sees their own tasks", icon: UserRound },
   ];
 
@@ -227,10 +228,10 @@ export function RolesDiagram() {
   );
 }
 
-/* ── 5. Hierarchy map — Organization → Folder → Project → Task ────────────── */
+/* ── 5. Hierarchy map — Organization → Folder → Assignment → Task ─────────── */
 
 export function HierarchyMap() {
-  const levels = ["Organization", "Folder", "Project", "Category", "Task"];
+  const levels = ["Organization", "Folder", "Assignment", "Sub-Assignment", "Category", "Task"];
 
   return (
     <div className="flex flex-col gap-1.5">

@@ -121,7 +121,7 @@ export async function moveProjectToFolder(
     .eq("id", projectId)
     .maybeSingle();
 
-  if (!project) return { error: "Project not found." };
+  if (!project) return { error: "Assignment not found." };
 
   let folderName: string | null = null;
 

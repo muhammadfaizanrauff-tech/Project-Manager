@@ -23,7 +23,7 @@ function formatTimestamp(value: string) {
 }
 
 const SOURCE_LABELS: Record<string, string> = {
-  project: "Project import",
+  project: "Assignment import",
   global: "Global import",
   csv: "CSV",
   json: "JSON restore",
@@ -79,7 +79,7 @@ export function ImportsTab({ batches }: { batches: ImportBatch[] }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by file, project or person…"
+          placeholder="Search by file, assignment or person…"
           className="h-8 pl-8 text-sm"
         />
       </div>
@@ -117,7 +117,7 @@ export function ImportsTab({ batches }: { batches: ImportBatch[] }) {
               </div>
 
               <p className="text-xs text-muted-foreground">
-                {batch.project_name ?? "No project"} · by {batch.imported_by_name ?? "Unknown"}
+                {batch.project_name ?? "No assignment"} · by {batch.imported_by_name ?? "Unknown"}
               </p>
 
               {batch.warnings.length > 0 && (
@@ -158,7 +158,7 @@ export function ImportsTab({ batches }: { batches: ImportBatch[] }) {
             <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 font-medium">File</th>
-                <th className="px-4 py-2 font-medium">Project</th>
+                <th className="px-4 py-2 font-medium">Assignment</th>
                 <th className="px-4 py-2 font-medium">Imported by</th>
                 <th className="px-4 py-2 font-medium">When</th>
                 <th className="px-4 py-2 font-medium">Tasks</th>

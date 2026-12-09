@@ -226,7 +226,7 @@ export function ProjectWorkspace({
                   }
                 />
                 <HelpTip topic="tasks">
-                  Sub-projects group the categories in this table, and categories group the
+                  Sub-assignments group the categories in this table, and categories group the
                   tasks under them. Each name can only be used once in a project, so adding one
                   that already exists just takes you to it. Rename one from the pencil beside
                   its heading.

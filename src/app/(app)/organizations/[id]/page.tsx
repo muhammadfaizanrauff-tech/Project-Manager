@@ -57,7 +57,7 @@ export default async function OrganizationWorkspacePage({
           className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" />
-          All projects
+          All assignments
         </Link>
 
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -74,13 +74,13 @@ export default async function OrganizationWorkspacePage({
               <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                 {org.name}
                 <HelpTip topic="organizations" side="right">
-                  Everything filed under this organization: its projects, and from each project,
-                  its categories and tasks. Only people assigned to a project can open it, even if
-                  they belong to this organization.
+                  Everything filed under this organization: its assignments, and from each
+                  assignment, its sub-assignments, categories and tasks. Only people assigned to
+                  an assignment can open it, even if they belong to this organization.
                 </HelpTip>
               </h1>
               <p className="text-sm text-muted-foreground">
-                {projects.length} project{projects.length === 1 ? "" : "s"}
+                {projects.length} assignment{projects.length === 1 ? "" : "s"}
                 {org.description ? ` · ${org.description}` : ""}
               </p>
             </div>
@@ -122,8 +122,8 @@ export default async function OrganizationWorkspacePage({
           <EmptyIllustration className="h-28 w-auto" />
           <p className="max-w-sm text-sm text-muted-foreground">
             {canAssignPeople
-              ? "No projects in this organization yet. Create one to start adding categories and tasks."
-              : "No projects assigned to you in this organization yet."}
+              ? "No assignments in this organization yet. Create one to start adding categories and tasks."
+              : "No assignments assigned to you in this organization yet."}
           </p>
         </Card>
       ) : (

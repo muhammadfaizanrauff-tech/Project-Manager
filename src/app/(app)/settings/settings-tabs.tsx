@@ -73,6 +73,11 @@ export function SettingsTabs({
 }) {
   const canManageUsers = role === "admin" || role === "sub_admin" || role === "manager";
   const isAdmin = role === "admin";
+  // Organizations, Delete Requests and the Email Inbox are all org-scoped
+  // for a Sub-Admin now (schema-v18.sql) — Statuses, Password Requests and
+  // Email Templates stay Admin-only, because they're either workspace-wide
+  // shared config or carry a credential, not organization-scoped data.
+  const canManageOrg = isAdmin || role === "sub_admin";
   const [tab, setTab] = useState("profile");
 
   // Declared once and rendered two ways. Ordered in three runs — yours, then
@@ -81,7 +86,13 @@ export function SettingsTabs({
     { value: "profile", label: "Profile", icon: User, show: true, count: 0 },
     { value: "activity", label: "My Activity", icon: Activity, show: true, count: 0 },
 
-    { value: "organizations", label: "Organizations", icon: Building2, show: isAdmin, count: 0 },
+    {
+      value: "organizations",
+      label: "Organizations",
+      icon: Building2,
+      show: canManageOrg,
+      count: 0,
+    },
     { value: "users", label: "Users", icon: Users, show: canManageUsers, count: 0 },
     { value: "statuses", label: "Statuses", icon: Palette, show: isAdmin, count: 0 },
     { value: "meetings", label: "Meeting Links", icon: Video, show: true, count: 0 },
@@ -97,7 +108,7 @@ export function SettingsTabs({
       value: "delete-requests",
       label: "Delete Requests",
       icon: Trash2,
-      show: isAdmin,
+      show: canManageOrg,
       count: deleteRequests.length,
     },
     {
@@ -116,7 +127,7 @@ export function SettingsTabs({
   // A second, separate TabsList can never overlap the first one.
   const emailTabs = [
     { value: "email-templates", label: "Email Templates", icon: Mail, show: isAdmin, count: 0 },
-    { value: "email-inbox", label: "Email Inbox", icon: Inbox, show: isAdmin, count: 0 },
+    { value: "email-inbox", label: "Email Inbox", icon: Inbox, show: canManageOrg, count: 0 },
   ].filter((t) => t.show);
 
   return (
@@ -170,11 +181,12 @@ export function SettingsTabs({
         <ProfileTab role={role} fullName={profile.fullName} email={profile.email} />
       </TabsContent>
 
-      {isAdmin && (
+      {canManageOrg && (
         <TabsContent value="organizations" className="pt-4">
           <OrganizationsTab
             organizations={organizations}
             people={users.map((u) => ({ id: u.id, full_name: u.full_name, role: u.role }))}
+            canCreateOrDelete={isAdmin}
           />
         </TabsContent>
       )}
@@ -212,7 +224,7 @@ export function SettingsTabs({
         </TabsContent>
       )}
 
-      {isAdmin && (
+      {canManageOrg && (
         <TabsContent value="delete-requests" className="pt-4">
           <DeleteRequestsTab requests={deleteRequests} />
         </TabsContent>
@@ -234,7 +246,7 @@ export function SettingsTabs({
         </TabsContent>
       )}
 
-      {isAdmin && (
+      {canManageOrg && (
         <TabsContent value="email-inbox" className="pt-4">
           <EmailInboxTab entries={emailLog} />
         </TabsContent>

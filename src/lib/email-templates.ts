@@ -51,7 +51,7 @@ const FALLBACK: Record<EmailTemplateKey, { subject: string; html: string }> = {
   },
   added_to_project: {
     subject: "You have been added to {{project_name}}",
-    html: "<p>Hello {{recipient_name}}, you have been assigned to the project {{project_name}}.</p>",
+    html: "<p>Hello {{recipient_name}}, you have been assigned to the assignment {{project_name}}.</p>",
   },
   task_assigned: {
     subject: "You have been assigned: {{task_name}}",

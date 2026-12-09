@@ -60,20 +60,20 @@ export default async function ProjectsPage() {
       <FadeIn className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            Projects
+            Assignments
             <HelpTip topic="project-visibility" side="right">
-              Every project in your organization shows up here. Ones you&apos;re assigned to, as
-              a manager, a member, or because you created it, open normally. The rest show as
+              Every assignment in your organization shows up here. Ones you&apos;re assigned to,
+              as a manager, a member, or because you created it, open normally. The rest show as
               locked cards, by name and manager only, so you know what exists without seeing
               inside it.
             </HelpTip>
           </h1>
           <p className="text-sm text-muted-foreground">
             {projects.length === 0 ? (
-              "No projects yet."
+              "No assignments yet."
             ) : (
               <>
-                {projects.length} project{projects.length === 1 ? "" : "s"} ·{" "}
+                {projects.length} assignment{projects.length === 1 ? "" : "s"} ·{" "}
                 {openTasks} task{openTasks === 1 ? "" : "s"} open
                 {overdueCount > 0 && (
                   <>
@@ -108,8 +108,8 @@ export default async function ProjectsPage() {
           <EmptyIllustration className="h-28 w-auto" />
           <p className="max-w-sm text-sm text-muted-foreground">
             {canAssignPeople
-              ? "No projects assigned to you yet. Create one, or ask to be added to an existing project."
-              : "No projects assigned to you yet. A manager needs to add you to one before it appears here."}
+              ? "No assignments yet. Create one, or ask to be added to an existing assignment."
+              : "No assignments yet. A manager needs to add you to one before it appears here."}
           </p>
         </Card>
       ) : (

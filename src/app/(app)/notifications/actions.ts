@@ -45,10 +45,14 @@ export async function markAllNotificationsRead() {
   return { ok: true };
 }
 
-/** Admin-only: dismiss a card on the per-project board. */
+/** Admin, or a Sub-Admin for their own organization's projects: dismiss a
+ *  card on the per-project board. project_events_update_admin (schema-v18.sql)
+ *  scopes the actual update via can_access_project. */
 export async function markEventRead(eventId: string) {
   const profile = await getCurrentProfile();
-  if (profile?.role !== "admin") return { error: "Not authorized." };
+  if (profile?.role !== "admin" && profile?.role !== "sub_admin") {
+    return { error: "Not authorized." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -61,10 +65,13 @@ export async function markEventRead(eventId: string) {
   return { ok: true };
 }
 
-/** Admin-only: clear a whole project's column at once. */
+/** Admin, or a Sub-Admin for their own organization's projects: clear a
+ *  whole project's column at once. */
 export async function markProjectEventsRead(projectId: string) {
   const profile = await getCurrentProfile();
-  if (profile?.role !== "admin") return { error: "Not authorized." };
+  if (profile?.role !== "admin" && profile?.role !== "sub_admin") {
+    return { error: "Not authorized." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase

@@ -82,7 +82,7 @@ function AddUserDialog({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [newRole, setNewRole] = useState<"manager" | "member">("member");
+  const [newRole, setNewRole] = useState<"sub_admin" | "manager" | "member">("member");
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -107,7 +107,7 @@ function AddUserDialog({
     // discovered later.
     if (role === "admin" && organizationIds.length === 0) {
       setError(
-        "Pick at least one organization, a user outside every organization can't be assigned to projects.",
+        "Pick at least one organization, a user outside every organization can't be assigned to assignments.",
       );
       return;
     }
@@ -163,6 +163,7 @@ function AddUserDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="sub_admin">Sub-Admin</SelectItem>
                   <SelectItem value="manager">Manager</SelectItem>
                   <SelectItem value="member">Member</SelectItem>
                 </SelectContent>
@@ -175,7 +176,7 @@ function AddUserDialog({
                 Organizations
                 <HelpTip topic="organizations">
                   Which companies this person belongs to. It decides who can see them when
-                  staffing a project, you can change it later from Edit.
+                  staffing an assignment, you can change it later from Edit.
                 </HelpTip>
               </Label>
               <MultiSelect
@@ -351,8 +352,8 @@ function EditUserDialog({
                 <Label className="flex items-center gap-1.5">
                   Role
                   <HelpTip topic="roles">
-                    Manager: sees their organizations&apos; people and the projects they&apos;re
-                    assigned to. Member: only the projects they&apos;re put on.
+                    Manager: sees their organizations&apos; people and the assignments they&apos;re
+                    assigned to. Member: only the assignments they&apos;re put on.
                   </HelpTip>
                 </Label>
                 <Select value={role} onValueChange={(v) => setRole((v ?? role) as typeof role)}>
@@ -361,6 +362,7 @@ function EditUserDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="sub_admin">Sub-Admin</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="member">Member</SelectItem>
                   </SelectContent>
@@ -383,7 +385,7 @@ function EditUserDialog({
                 />
                 {organizationIds.length === 0 && (
                   <p className="text-xs text-amber-600 dark:text-amber-400">
-                    With no organization they can&apos;t be assigned to any project.
+                    With no organization they can&apos;t be assigned to any assignment.
                   </p>
                 )}
               </div>
@@ -405,18 +407,24 @@ function EditUserDialog({
               <Label className="flex items-center gap-1.5">
                 Role
                 <HelpTip topic="roles">
-                  Manager: sees their organizations&apos; people and the projects they&apos;re
-                  assigned to. Member: only the projects they&apos;re put on.
+                  Sub-Admin: full control of your organizations. Manager: sees their
+                  organizations&apos; people and the assignments they&apos;re assigned to. Member:
+                  only the assignments they&apos;re put on.
                 </HelpTip>
               </Label>
               <Select
-                value={role === "manager" || role === "member" ? role : "member"}
+                value={
+                  role === "sub_admin" || role === "manager" || role === "member"
+                    ? role
+                    : "member"
+                }
                 onValueChange={(v) => setRole((v ?? role) as typeof role)}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="sub_admin">Sub-Admin</SelectItem>
                   <SelectItem value="manager">Manager</SelectItem>
                   <SelectItem value="member">Member</SelectItem>
                 </SelectContent>
@@ -586,7 +594,7 @@ function SwitchToButton({ userId }: { userId: string }) {
         onClick={handleClick}
         disabled={pending}
         className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
-        title="View their dashboard, projects, and tasks as them"
+        title="View their dashboard, assignments, and tasks as them"
       >
         {pending ? <Loader2 className="size-3.5 animate-spin" /> : <LogIn className="size-3.5" />}
         Switch to
@@ -630,20 +638,20 @@ export function UsersTab({
             <>
               Everyone in your organizations. You can edit and delete the{" "}
               <strong>managers and members</strong> among them; the Admin and fellow Sub-Admins
-              are listed so you can assign them to projects, but their accounts are not yours to
+              are listed so you can assign them to assignments, but their accounts are not yours to
               touch.
             </>
           ) : (
             <>
               Everyone in your organizations. You can reset and switch into the{" "}
               <strong>members</strong> among them; everyone above that is listed so you can
-              assign them to projects, but their accounts are not yours to touch.
+              assign them to assignments, but their accounts are not yours to touch.
             </>
           )}
           <HelpTip topic="roles" className="ml-1 align-text-bottom">
             Four roles: Admin (everything), Sub-Admin (their organizations, full control),
-            Manager (their organizations&apos; people and their assigned projects), Member (only
-            the projects they&apos;re put on).
+            Manager (their organizations&apos; people and their assigned assignments), Member (only
+            the assignments they&apos;re put on).
           </HelpTip>
         </>
       }

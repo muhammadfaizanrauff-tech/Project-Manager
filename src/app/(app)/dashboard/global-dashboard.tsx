@@ -509,23 +509,23 @@ function ProjectsPanel({
 }) {
   return (
     <Panel
-      title="Projects"
+      title="Assignments"
       topic="project-visibility"
-      help="Every project you're assigned to, most-at-risk first. The bar is completion; the red pill counts overdue tasks."
+      help="Every assignment you're assigned to, most-at-risk first. The bar is completion; the red pill counts overdue tasks."
       delay={delay}
       action={
         <Link
           href="/projects"
           className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
-          All projects
+          All assignments
           <ArrowRight className="size-3" />
         </Link>
       }
     >
       {projects.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          You&apos;re not assigned to any projects yet.
+          You&apos;re not assigned to any assignments yet.
         </p>
       ) : (
         <ul className="flex flex-col">
@@ -599,7 +599,7 @@ function ActivityPanel({
     <Panel
       title="Recent activity"
       topic="notifications"
-      help="The latest things that happened across your projects. Click one to open the task it refers to."
+      help="The latest things that happened across your assignments. Click one to open the task it refers to."
       delay={delay}
       action={
         <Link
@@ -664,11 +664,11 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Projects"
+          label="Assignments"
           value={data.totalProjects}
           icon={FolderKanban}
           hint={`${data.totalTasks} task${data.totalTasks === 1 ? "" : "s"} in total`}
-          help="Projects you're assigned to. The Admin sees every project in the workspace."
+          help="Assignments you're assigned to. The Admin sees every assignment in the workspace."
           topic="project-visibility"
           delay={0}
         />

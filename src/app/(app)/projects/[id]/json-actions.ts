@@ -36,7 +36,7 @@ export async function exportProjectJson(
     .select("name, logo_url, start_date, end_date")
     .eq("id", projectId)
     .maybeSingle();
-  if (projectError || !project) return { error: "Project not found." };
+  if (projectError || !project) return { error: "Assignment not found." };
 
   const [
     { data: statuses },

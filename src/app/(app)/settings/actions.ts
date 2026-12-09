@@ -45,9 +45,11 @@ export async function createManagedUser(input: {
   const actor = await requireRole("admin", "sub_admin", "manager");
   let role = input.role;
   if (actor.role === "manager") role = "member";
-  // A Sub-Admin's ceiling is Manager — never let them hand out admin/sub_admin
-  // power, even via a hand-crafted request past the UI's own picker.
-  else if (actor.role === "sub_admin" && (role === "admin" || role === "sub_admin")) {
+  // A Sub-Admin may bring a new team member in as a fellow Sub-Admin — that's
+  // the whole point of the role, an organisation staffing its own leadership
+  // rather than waiting on the Admin — but never as an Admin, even via a
+  // hand-crafted request past the UI's own picker.
+  else if (actor.role === "sub_admin" && role === "admin") {
     role = "member";
   }
 
@@ -156,11 +158,12 @@ export async function updateManagedUser(formData: FormData) {
   const newPassword = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "") as "admin" | "sub_admin" | "manager" | "member";
   const avatar = formData.get("avatar");
-  // Admin may set any role; a Sub-Admin may only toggle Manager/Member, and
-  // never promote anyone into admin/sub_admin (the target-role check above
-  // already keeps them off admin/sub_admin targets; this guards the new
-  // value too).
-  const canSetRole = isAdmin || (isSubAdmin && (role === "manager" || role === "member"));
+  // Admin may set any role. A Sub-Admin may promote a manager/member they can
+  // already edit up to manager, member, or a fellow sub_admin — never admin.
+  // (The target-role check above already keeps a Sub-Admin off admin/
+  // sub_admin targets; this guards the new value on the other side.)
+  const canSetRole =
+    isAdmin || (isSubAdmin && (role === "manager" || role === "member" || role === "sub_admin"));
 
   // Never let the last Admin demote themselves out of existence — there would
   // be nobody left who can create organizations or approve requests.
@@ -377,8 +380,13 @@ export async function deleteStatus(id: string) {
 }
 
 // ── Delete requests ─────────────────────────────────────────────────────
+// A Sub-Admin may resolve requests for their own organization's projects —
+// delete_requests_select/_update (schema-v18.sql) and projects_delete/
+// tasks_delete (can_manage_project, schema-v16.sql) already scope every
+// operation below to what they can actually reach, so the only gate needed
+// here is letting them in the door at all.
 export async function approveDeleteRequest(requestId: string) {
-  await requireRole("admin");
+  await requireRole("admin", "sub_admin");
   const supabase = await createClient();
 
   const { data: request, error: fetchError } = await supabase
@@ -426,7 +434,7 @@ export async function approveDeleteRequest(requestId: string) {
 }
 
 export async function rejectDeleteRequest(requestId: string) {
-  const admin = await requireRole("admin");
+  const admin = await requireRole("admin", "sub_admin");
   const supabase = await createClient();
 
   const { error } = await supabase

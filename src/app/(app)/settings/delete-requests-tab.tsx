@@ -45,10 +45,10 @@ export function DeleteRequestsTab({ requests }: { requests: DeleteRequestRow[] }
       title="Delete requests"
       description={
         <>
-          Members can&apos;t delete tasks or projects themselves, they file a request here
+          Members can&apos;t delete tasks or assignments themselves, they file a request here
           instead. Nothing is removed until you approve it.
           <HelpTip topic="requests" className="ml-1 align-text-bottom">
-            Approving a <strong>project</strong> request deletes the project and everything in it.
+            Approving an <strong>assignment</strong> request deletes the assignment and everything in it.
             Approving a <strong>task</strong> request deletes just that task. Rejecting leaves
             everything untouched.
           </HelpTip>
@@ -66,14 +66,14 @@ export function DeleteRequestsTab({ requests }: { requests: DeleteRequestRow[] }
               {request.task_name}
               {request.kind === "project" && (
                 <span className="rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
-                  Whole project
+                  Whole assignment
                 </span>
               )}
             </p>
             <p className="text-xs text-muted-foreground">
               {request.kind === "project"
                 ? "Deletes every task and category in it"
-                : request.project?.name ?? "Unknown project"}{" "}
+                : request.project?.name ?? "Unknown assignment"}{" "}
               · requested by {request.requester?.full_name ?? "someone"}
             </p>
           </div>

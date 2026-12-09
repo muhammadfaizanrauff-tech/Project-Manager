@@ -110,7 +110,7 @@ export function ProjectPeopleFields({
           <Building2 className="size-3.5" />
           Organization
           <HelpTip topic="organizations">
-            Which company this project belongs to. It decides who you can staff it with, only
+            Which company this assignment belongs to. It decides who you can staff it with, only
             people in this organization appear in the pickers below, plus the Admin, who works
             across all of them.
           </HelpTip>
@@ -136,7 +136,7 @@ export function ProjectPeopleFields({
         {organizations.length === 0 && (
           <p className="text-xs text-destructive">
             You&apos;re not in an organization yet, ask the Admin to add you to one before
-            creating projects.
+            creating assignments.
           </p>
         )}
       </div>
@@ -147,8 +147,9 @@ export function ProjectPeopleFields({
             <Folder className="size-3.5" />
             Folder
             <HelpTip topic="project-folders">
-              The folder this project is filed under, inside the organization above. Folders are
-              filing only, putting a project in one doesn&apos;t give anybody access to it.
+              The folder this assignment is filed under, inside the organization above. Folders
+              are filing only, putting an assignment in one doesn&apos;t give anybody access to
+              it.
             </HelpTip>
           </Label>
           {eligibleFolders.length > 0 ? (
@@ -166,8 +167,8 @@ export function ProjectPeopleFields({
             </Select>
           ) : (
             <p className="text-xs text-muted-foreground">
-              This organization has no folders yet, the project will be created unfiled, and you
-              can add a folder for it from the Projects page.
+              This organization has no folders yet, the assignment will be created unfiled, and
+              you can add a folder for it from the Assignments page.
             </p>
           )}
         </div>
@@ -175,10 +176,10 @@ export function ProjectPeopleFields({
 
       <div className="flex flex-col gap-1.5">
         <Label className="flex items-center gap-1.5">
-          Project managers
+          Assignment managers
           <HelpTip topic="project-visibility">
-            Fellow managers who run this project alongside you. They get full control of it, and
-            it appears on their side the moment you add them here.
+            Fellow managers who run this assignment alongside you. They get full control of it,
+            and it opens on their side the moment you add them here.
           </HelpTip>
         </Label>
         <MultiSelect
@@ -200,8 +201,8 @@ export function ProjectPeopleFields({
         <Label className="flex items-center gap-1.5">
           Assigned members
           <HelpTip topic="project-visibility">
-            The people who will actually work on this project. Until you add someone here, the
-            project is visible to you alone.
+            The people who will actually work on this assignment. Until you add someone here, it
+            opens for you alone.
           </HelpTip>
         </Label>
         <MultiSelect

@@ -78,7 +78,7 @@ export function EditProjectDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit project</DialogTitle>
+          <DialogTitle>Edit assignment</DialogTitle>
         </DialogHeader>
 
         <form action={formAction} className="flex flex-col gap-4">
@@ -92,7 +92,7 @@ export function EditProjectDialog({
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col gap-1.5">
-              <Label>Project logo</Label>
+              <Label>Assignment logo</Label>
               <Input
                 type="file"
                 name="logo"
@@ -110,7 +110,7 @@ export function EditProjectDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-name">Project name</Label>
+            <Label htmlFor="edit-name">Assignment name</Label>
             <Input id="edit-name" name="name" defaultValue={project.name} required />
           </div>
 
@@ -221,7 +221,7 @@ export function DeleteProjectButton({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {canDelete
-              ? "This permanently removes the project and every task, category and comment in it. It can't be undone."
+              ? "This permanently removes the assignment and every task, category and comment in it. It can't be undone."
               : "An Admin reviews this in Settings. Nothing is deleted until they approve it."}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -233,7 +233,7 @@ export function DeleteProjectButton({
               stay visible. */}
           <AlertDialogAction onClick={handleConfirm} disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin" />}
-            {canDelete ? "Delete project" : "Send request"}
+            {canDelete ? "Delete assignment" : "Send request"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

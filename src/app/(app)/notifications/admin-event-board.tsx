@@ -149,10 +149,10 @@ function EventCard({
 }
 
 /**
- * The Admin's board: one column per project, every project shown even when
+ * The Admin's board: one column per assignment, every assignment shown even when
  * it's quiet, so a glance tells you which companies are moving and which have
  * gone silent. The Admin can't switch into their own account to read their
- * own notification tab, so this is where cross-project activity lives.
+ * own notification tab, so this is where cross-assignment activity lives.
  */
 export function AdminEventBoard({ columns }: { columns: ProjectEventColumn[] }) {
   const [board, setBoard] = useState(columns);
@@ -239,10 +239,10 @@ export function AdminEventBoard({ columns }: { columns: ProjectEventColumn[] }) 
           Unread only
         </label>
         <span className="text-xs text-muted-foreground">
-          {totalUnread} unread across {board.length} project{board.length === 1 ? "" : "s"}
+          {totalUnread} unread across {board.length} assignment{board.length === 1 ? "" : "s"}
         </span>
         <HelpTip topic="admin-notifications">
-          One column per project, newest activity first. Expand a card to read the detail, or jump
+          One column per assignment, newest activity first. Expand a card to read the detail, or jump
           straight to the task it refers to.
         </HelpTip>
       </div>
@@ -252,7 +252,7 @@ export function AdminEventBoard({ columns }: { columns: ProjectEventColumn[] }) 
           <Inbox className="size-8 text-muted-foreground/50" />
           <p className="text-sm text-muted-foreground">
             {board.length === 0
-              ? "No projects yet, so there's no activity to show."
+              ? "No assignments yet, so there's no activity to show."
               : "Nothing matches those filters."}
           </p>
         </Card>
@@ -286,7 +286,7 @@ export function AdminEventBoard({ columns }: { columns: ProjectEventColumn[] }) 
                     </span>
                     <button
                       onClick={() => readColumn(col.projectId)}
-                      title="Mark this project's activity as read"
+                      title="Mark this assignment's activity as read"
                       className="text-muted-foreground hover:text-foreground"
                     >
                       <CheckCheck className="size-3.5" />

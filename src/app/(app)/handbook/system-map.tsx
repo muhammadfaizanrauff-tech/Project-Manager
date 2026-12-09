@@ -9,9 +9,9 @@ export function SystemMap() {
   return (
     <div className="overflow-x-auto rounded-md border bg-card p-4">
       <svg
-        viewBox="0 0 760 470"
+        viewBox="0 0 760 560"
         role="img"
-        aria-label="System hierarchy: Workspace contains Organizations, which contain Projects, which contain Categories, which contain Tasks, which contain checklists, comments, time logs and links."
+        aria-label="System hierarchy: Workspace contains Organizations, which contain Assignments, which contain Sub-Assignments, which contain Categories, which contain Tasks, which contain checklists, comments, time logs and links."
         className="mx-auto h-auto w-full min-w-[640px] max-w-3xl"
       >
         <defs>
@@ -80,55 +80,71 @@ export function SystemMap() {
 
         <line x1="240" y1="142" x2="240" y2="166" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
 
-        {/* Level 2 — Projects */}
+        {/* Level 2 — Assignments */}
         <g>
           <rect x="120" y="168" width="240" height="62" rx="12" className="fill-chart-2/10 stroke-chart-2/40" strokeWidth="1.5" />
           <text x="240" y="190" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
-            Project
+            Assignment
           </text>
           <text x="240" y="206" textAnchor="middle" className="fill-muted-foreground text-[10px]">
             Assigned managers + assigned members
           </text>
           <text x="240" y="220" textAnchor="middle" className="fill-muted-foreground text-[10px]">
-            Invisible to everyone not assigned
+            Locked card to everyone else, opens for none
           </text>
         </g>
 
         <line x1="240" y1="230" x2="240" y2="254" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
 
-        {/* Level 3 — Categories */}
+        {/* Level 3 — Sub-Assignments */}
         <g>
-          <rect x="120" y="256" width="240" height="48" rx="12" className="fill-card stroke-border" strokeWidth="1.5" />
-          <text x="240" y="277" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
+          <rect x="120" y="256" width="240" height="62" rx="12" className="fill-chart-3/10 stroke-chart-3/40" strokeWidth="1.5" />
+          <text x="240" y="278" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
+            Sub-Assignment
+          </text>
+          <text x="240" y="294" textAnchor="middle" className="fill-muted-foreground text-[10px]">
+            Groups categories into phases or workstreams
+          </text>
+          <text x="240" y="308" textAnchor="middle" className="fill-muted-foreground text-[10px]">
+            Every assignment starts with one, “General”
+          </text>
+        </g>
+
+        <line x1="240" y1="318" x2="240" y2="342" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
+
+        {/* Level 4 — Categories */}
+        <g>
+          <rect x="120" y="344" width="240" height="48" rx="12" className="fill-card stroke-border" strokeWidth="1.5" />
+          <text x="240" y="365" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
             Category
           </text>
-          <text x="240" y="293" textAnchor="middle" className="fill-muted-foreground text-[10px]">
+          <text x="240" y="381" textAnchor="middle" className="fill-muted-foreground text-[10px]">
             A named group of tasks, a heading
           </text>
         </g>
 
-        <line x1="240" y1="304" x2="240" y2="328" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
+        <line x1="240" y1="392" x2="240" y2="416" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
 
-        {/* Level 4 — Tasks */}
+        {/* Level 5 — Tasks */}
         <g>
-          <rect x="120" y="330" width="240" height="48" rx="12" className="fill-chart-4/15 stroke-chart-4/50" strokeWidth="1.5" />
-          <text x="240" y="351" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
+          <rect x="120" y="418" width="240" height="48" rx="12" className="fill-chart-4/15 stroke-chart-4/50" strokeWidth="1.5" />
+          <text x="240" y="439" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">
             Task
           </text>
-          <text x="240" y="367" textAnchor="middle" className="fill-muted-foreground text-[10px]">
+          <text x="240" y="455" textAnchor="middle" className="fill-muted-foreground text-[10px]">
             Assignee · priority · status · due date
           </text>
         </g>
 
-        <line x1="240" y1="378" x2="240" y2="402" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
+        <line x1="240" y1="466" x2="240" y2="490" className="stroke-border" strokeWidth="1.5" markerEnd="url(#map-arrow)" />
 
-        {/* Level 5 — Task contents */}
+        {/* Level 6 — Task contents */}
         <g>
-          <rect x="40" y="404" width="400" height="52" rx="12" className="fill-muted stroke-border" strokeWidth="1.5" />
-          <text x="240" y="425" textAnchor="middle" className="fill-foreground text-[11px] font-semibold">
+          <rect x="40" y="492" width="400" height="52" rx="12" className="fill-muted stroke-border" strokeWidth="1.5" />
+          <text x="240" y="513" textAnchor="middle" className="fill-foreground text-[11px] font-semibold">
             Checklist · Comments · Time logs · Labels · Dependencies
           </text>
-          <text x="240" y="441" textAnchor="middle" className="fill-muted-foreground text-[10px]">
+          <text x="240" y="529" textAnchor="middle" className="fill-muted-foreground text-[10px]">
             Everything that lives inside one task
           </text>
         </g>
@@ -139,7 +155,7 @@ export function SystemMap() {
             x="470"
             y="168"
             width="250"
-            height="210"
+            height="298"
             rx="12"
             className="fill-muted/50 stroke-border"
             strokeDasharray="4 3"
@@ -156,30 +172,33 @@ export function SystemMap() {
             Being in an organization lets you find
           </text>
           <text x="486" y="243" className="fill-muted-foreground text-[10px]">
-            its people when staffing a project.
+            its people when staffing an assignment, and
           </text>
           <text x="486" y="256" className="fill-muted-foreground text-[10px]">
-            It does not show you its projects.
+            shows you every assignment as a locked card.
           </text>
 
           <text x="486" y="284" className="fill-muted-foreground text-[10px] font-semibold">
             2. Assignment = what you can OPEN
           </text>
           <text x="486" y="298" className="fill-muted-foreground text-[10px]">
-            A project appears for you only when
+            An assignment actually opens for you only
           </text>
           <text x="486" y="311" className="fill-muted-foreground text-[10px]">
-            you are its manager, its member, or
+            when you are its manager, its member, or
           </text>
           <text x="486" y="324" className="fill-muted-foreground text-[10px]">
             the person who created it.
           </text>
 
           <text x="486" y="352" className="fill-muted-foreground text-[10px]">
-            The Admin is the single exception, 
+            The Admin opens every level, always. A
           </text>
           <text x="486" y="365" className="fill-muted-foreground text-[10px]">
-            they see every level, always.
+            Sub-Admin gets the same, inside the
+          </text>
+          <text x="486" y="378" className="fill-muted-foreground text-[10px]">
+            organizations they belong to.
           </text>
         </g>
       </svg>

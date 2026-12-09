@@ -11,12 +11,12 @@ import { GlobalDashboard } from "./global-dashboard";
 import { GlobalImportDialog } from "./global-import-dialog";
 
 const ROLE_BLURB: Record<string, string> = {
-  admin: "Everything across every organization and project.",
+  admin: "Everything across every organization and assignment.",
   // Not yet org-wide — can_see_all_tasks (schema-v12) wasn't widened for
   // sub_admin, so their dashboard scope is the same as a manager's today.
-  sub_admin: "The projects you manage and the work happening inside them.",
-  manager: "The projects you manage and the work happening inside them.",
-  member: "The projects you're on and the work assigned to you.",
+  sub_admin: "The assignments you manage and the work happening inside them.",
+  manager: "The assignments you manage and the work happening inside them.",
+  member: "The assignments you're on and the work assigned to you.",
 };
 
 export default async function DashboardPage() {
@@ -59,8 +59,8 @@ export default async function DashboardPage() {
           <EmptyIllustration className="h-28 w-auto" />
           <p className="max-w-sm text-sm text-muted-foreground">
             {canImport
-              ? "No projects yet. Create one to start tracking work, you'll see progress, workload and deadlines here as it fills up."
-              : "You're not on any projects yet. Once a manager assigns you to one, it'll show up here along with your tasks."}
+              ? "No assignments yet. Create one to start tracking work, you'll see progress, workload and deadlines here as it fills up."
+              : "You're not on any assignments yet. Once a manager assigns you to one, it'll show up here along with your tasks."}
           </p>
           {canImport && (
             <Button
@@ -69,7 +69,7 @@ export default async function DashboardPage() {
               nativeButton={false}
               render={<Link href="/projects" />}
             >
-              Go to Projects
+              Go to Assignments
               <ArrowRight className="size-3.5" />
             </Button>
           )}

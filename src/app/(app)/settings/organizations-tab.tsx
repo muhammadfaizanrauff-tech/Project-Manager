@@ -309,7 +309,7 @@ function DeleteOrgDialog({ org }: { org: OrganizationDetail }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Its {org.project_count} project{org.project_count === 1 ? "" : "s"} will survive but
+            Its {org.project_count} assignment{org.project_count === 1 ? "" : "s"} will survive but
             become unassigned, and only you will be able to see them until they&apos;re moved into
             another organization. The user accounts themselves are not deleted.
           </AlertDialogDescription>
@@ -336,9 +336,14 @@ function DeleteOrgDialog({ org }: { org: OrganizationDetail }) {
 export function OrganizationsTab({
   organizations,
   people,
+  canCreateOrDelete,
 }: {
   organizations: OrganizationDetail[];
   people: PersonOption[];
+  /** Admin only — creating or deleting an organization is cross-cutting and
+   *  destructive. A Sub-Admin still edits their own org's details and
+   *  membership below, just never this. */
+  canCreateOrDelete: boolean;
 }) {
   const router = useRouter();
 
@@ -350,31 +355,34 @@ export function OrganizationsTab({
         <>
           An organization is one of the companies you run. It decides{" "}
           <strong>who can see whom</strong>: a Manager placed in an organization sees that
-          organization&apos;s people when staffing a project, and nobody outside it. Projects live
-          inside an organization.
+          organization&apos;s people when staffing an assignment, and nobody outside it.
+          Assignments live inside an organization.
           <HelpTip topic="organizations" className="ml-1 align-text-bottom">
-            Organizations are the top of the hierarchy: Organization → Projects → Categories →
-            Tasks. Only you (the Admin) can create them or change who&apos;s in them.
+            Organizations are the top of the hierarchy: Organization → Assignment →
+            Sub-Assignment → Category → Task. The Admin can create or delete one; the Admin and
+            a Sub-Admin can both edit an organization they belong to and change who&apos;s in it.
           </HelpTip>
         </>
       }
       action={
-        <OrgFormDialog
-          title="Create an organization"
-          trigger={
-            <Button size="sm" className="gap-1.5">
-              <Plus className="size-3.5" />
-              New organization
-            </Button>
-          }
-          onSubmit={async (formData) => {
-            const result = await createOrganization(formData);
-            // Straight into the new organization's workspace, rather than a
-            // reload that drops the Admin back on an empty Settings card.
-            if (!result?.error && result?.id) router.push(`/organizations/${result.id}`);
-            return result ?? {};
-          }}
-        />
+        canCreateOrDelete ? (
+          <OrgFormDialog
+            title="Create an organization"
+            trigger={
+              <Button size="sm" className="gap-1.5">
+                <Plus className="size-3.5" />
+                New organization
+              </Button>
+            }
+            onSubmit={async (formData) => {
+              const result = await createOrganization(formData);
+              // Straight into the new organization's workspace, rather than a
+              // reload that drops the Admin back on an empty Settings card.
+              if (!result?.error && result?.id) router.push(`/organizations/${result.id}`);
+              return result ?? {};
+            }}
+          />
+        ) : undefined
       }
     >
 
@@ -438,13 +446,13 @@ export function OrganizationsTab({
                     return result ?? {};
                   }}
                 />
-                <DeleteOrgDialog org={org} />
+                {canCreateOrDelete && <DeleteOrgDialog org={org} />}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>
-                {org.project_count} project{org.project_count === 1 ? "" : "s"}
+                {org.project_count} assignment{org.project_count === 1 ? "" : "s"}
               </span>
               <span aria-hidden>·</span>
               <span>

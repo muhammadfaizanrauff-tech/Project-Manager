@@ -29,7 +29,7 @@ const STEPS = [
   {
     id: "organize",
     title: "Organise the work",
-    body: "Group projects into folders under your organisation, then break each project into categories. The hierarchy is filing, not permission, so moving a project never changes who can open it.",
+    body: "Group assignments into folders under your organisation, then break each assignment into sub-assignments and categories. The hierarchy is filing, not permission, so moving an assignment never changes who can open it.",
     visual: <HierarchyMap />,
   },
   {

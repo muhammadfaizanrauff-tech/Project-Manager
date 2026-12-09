@@ -40,21 +40,21 @@ const FEATURES = [
     icon: LayoutGrid,
     title: "Table, board and dashboards",
     description:
-      "The same tasks as a spreadsheet style table, a drag and drop Kanban board, or live analytics, per project and across the workspace.",
+      "The same tasks as a spreadsheet style table, a drag and drop Kanban board, or live analytics, per assignment and across the workspace.",
     visual: <TaskListPreview />,
   },
   {
     icon: ShieldCheck,
     title: "Permissions in the database",
     description:
-      "Admin, Manager and Member roles enforced by row level security in Postgres, so access rules hold even outside the interface.",
+      "Admin, Sub-Admin, Manager and Member roles enforced by row level security in Postgres, so access rules hold even outside the interface.",
     visual: <RolesDiagram />,
   },
   {
     icon: FolderTree,
     title: "Organised the way you work",
     description:
-      "Organisations, folders, projects and categories. Filing a project somewhere new never quietly changes who can open it.",
+      "Organisations, folders, assignments, sub-assignments and categories. Filing an assignment somewhere new never quietly changes who can open it.",
     visual: <HierarchyMap />,
   },
   {
@@ -75,7 +75,7 @@ const FEATURES = [
     icon: Sparkles,
     title: "Everyone stays current",
     description:
-      "Edits sync live to everyone viewing the same project, with notifications and a per user audit trail of what changed.",
+      "Edits sync live to everyone viewing the same assignment, with notifications and a per user audit trail of what changed.",
     visual: <CompletionChart />,
   },
 ];
@@ -87,7 +87,7 @@ const FAQS = [
   },
   {
     q: "What can each role actually see?",
-    a: "An Admin sees everything. A Manager sees the projects they have been assigned to, not every project in the organisation. A Member sees the tasks assigned to them. Organisation membership controls who appears in people pickers; it does not by itself grant access to any project.",
+    a: "An Admin sees everything. A Sub-Admin sees everything within the organisations they belong to. A Manager or Member sees every assignment in their organisation as a locked card, but only opens the ones they have been assigned to. Organisation membership controls who appears in people pickers; it does not by itself grant access to any assignment.",
   },
   {
     q: "Are the statuses fixed?",
@@ -95,7 +95,7 @@ const FAQS = [
   },
   {
     q: "Can I get my data back out?",
-    a: "Yes. Any project exports to CSV, Excel, JSON or PDF, and the same import pipeline brings data back in.",
+    a: "Yes. Any assignment exports to CSV, Excel, JSON or PDF, and the same import pipeline brings data back in.",
   },
   {
     q: "What happens to a task when it recurs?",
@@ -128,7 +128,7 @@ export default function Home() {
               </h1>
 
               <p className="ds-body mt-6 max-w-[560px] text-pretty">
-                Projects, categories, tasks, comments and dashboards, synced
+                Assignments, categories, tasks, comments and dashboards, synced
                 live across your team, with permissions enforced all the way
                 down to the database.
               </p>
@@ -242,7 +242,7 @@ export default function Home() {
                   aria-hidden="true"
                   className="ds-float is-revealed absolute left-5 top-7 hidden rounded-xl border border-border/60 bg-card px-3 py-2 ds-shadow-float sm:block"
                 >
-                  <p className="text-[10px] font-semibold text-foreground">Project created</p>
+                  <p className="text-[10px] font-semibold text-foreground">Assignment created</p>
                   <p className="text-[10px] text-muted-foreground">Visible to creator only</p>
                 </div>
 

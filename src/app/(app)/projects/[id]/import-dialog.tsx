@@ -103,7 +103,7 @@ export function ImportDialog({
       try {
         const parsed = JSON.parse(await file.text()) as ProjectBundle;
         if (parsed?.version !== 1 || !Array.isArray(parsed.tasks)) {
-          setUploadError("That JSON isn't a project export from this app.");
+          setUploadError("That JSON isn't an assignment export from this app.");
           return;
         }
         setBundle(parsed);

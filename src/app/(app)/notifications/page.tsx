@@ -11,13 +11,19 @@ import { NotificationList } from "./notification-list";
 export default async function NotificationsPage() {
   const profile = await getCurrentProfile();
   const isAdmin = profile?.role === "admin";
+  const isSubAdmin = profile?.role === "sub_admin";
+  const showBoard = isAdmin || isSubAdmin;
 
-  // The Admin gets both: a per-project board of everything happening across
-  // the workspace, and their own personal tab for the times they're the
-  // assignee. Everyone else has the personal tab only.
+  // The Admin and a Sub-Admin both get a board: a per-project feed of
+  // everything happening, plus their own personal tab for the times they're
+  // the assignee. listProjectEventBoard() reads through the caller's own RLS
+  // view, which already scopes a Sub-Admin to their own organization's
+  // projects (can_access_project, schema-v16.sql) — the Admin's is simply
+  // every project, because that's what their own view already contains.
+  // Everyone else has the personal tab only.
   const [notifications, board] = await Promise.all([
     listMyNotifications(),
-    isAdmin ? listProjectEventBoard() : Promise.resolve([]),
+    showBoard ? listProjectEventBoard() : Promise.resolve([]),
   ]);
 
   const unread = notifications.filter((n) => !n.read_at).length;
@@ -29,25 +35,27 @@ export default async function NotificationsPage() {
           Notifications
           <HelpTip topic="notifications" side="right">
             Anything that needs your attention: comments on your tasks, work assigned to you,
-            status changes on projects you run, and imports. Click one to jump straight to the
+            status changes on assignments you run, and imports. Click one to jump straight to the
             task it&apos;s about. Notifications stay unread until you open them.
           </HelpTip>
         </h1>
         <p className="text-sm text-muted-foreground">
           {isAdmin
-            ? "Every project's activity on one board, plus anything addressed to you personally."
-            : unread > 0
-              ? `${unread} unread.`
-              : "You're all caught up."}
+            ? "Every assignment's activity on one board, plus anything addressed to you personally."
+            : isSubAdmin
+              ? "Your organization's assignment activity on one board, plus anything addressed to you personally."
+              : unread > 0
+                ? `${unread} unread.`
+                : "You're all caught up."}
         </p>
       </FadeIn>
 
-      {isAdmin ? (
+      {showBoard ? (
         <Tabs defaultValue="board" className="min-w-0">
           <TabsList>
             <TabsTrigger value="board" className="gap-1.5">
               <LayoutGrid className="size-3.5" />
-              Project board
+              Assignment board
             </TabsTrigger>
             <TabsTrigger value="mine" className="gap-1.5">
               <Bell className="size-3.5" />

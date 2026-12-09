@@ -136,7 +136,7 @@ function preheaderFor(key: EmailTemplateKey, vars: Record<string, string>): stri
     case "welcome_organization":
       return `You're now part of ${vars.organization_name ?? "an organization"}.`;
     case "added_to_project":
-      return `You've been added to the project ${vars.project_name ?? ""}.`;
+      return `You've been added to the assignment ${vars.project_name ?? ""}.`;
     case "task_assigned":
       return `${vars.task_name ?? "A task"} in ${vars.project_name ?? ""} is now yours.`;
     case "manager_task_assigned":
@@ -365,6 +365,13 @@ export async function notifyProjectAssigned(params: { userId: string; projectId:
   );
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Admin",
+  sub_admin: "Sub-Admin",
+  manager: "Manager",
+  member: "Member",
+};
+
 export async function notifyWelcomeUser(params: {
   userId: string;
   organizationId: string | null;
@@ -378,7 +385,7 @@ export async function notifyWelcomeUser(params: {
     {
       recipient_name: name ?? "there",
       organization_name: organizationName ?? "Project Manager",
-      role: params.role,
+      role: ROLE_LABELS[params.role] ?? params.role,
     },
     { organizationId: params.organizationId },
   );

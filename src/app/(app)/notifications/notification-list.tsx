@@ -124,8 +124,8 @@ export function NotificationList({ notifications }: { notifications: Notificatio
               <EmptyIllustration className="h-24 w-auto" />
               <p className="max-w-sm text-sm text-muted-foreground">
                 Nothing yet. You&apos;ll be notified here when someone comments on your tasks,
-                assigns you work, changes a status you&apos;re responsible for, or adds you to a
-                project.
+                assigns you work, changes a status you&apos;re responsible for, or adds you to an
+                assignment.
               </p>
             </>
           )}

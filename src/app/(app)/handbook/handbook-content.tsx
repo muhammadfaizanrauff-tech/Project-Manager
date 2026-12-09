@@ -116,68 +116,171 @@ function Some({ label }: { label: string }) {
 }
 
 function PermissionMatrix() {
-  const rows: { what: string; admin: React.ReactNode; manager: React.ReactNode; member: React.ReactNode }[] =
-    [
-      { what: "See every project in the workspace", admin: <Yes />, manager: <No />, member: <No /> },
-      {
-        what: "See a project they're assigned to",
-        admin: <Yes />,
-        manager: <Yes />,
-        member: <Yes />,
-      },
-      { what: "Create an organization", admin: <Yes />, manager: <No />, member: <No /> },
-      { what: "Put people into an organization", admin: <Yes />, manager: <No />, member: <No /> },
-      { what: "Create a project", admin: <Yes />, manager: <Yes />, member: <Yes /> },
-      {
-        what: "Staff a project with people",
-        admin: <Yes />,
-        manager: <Some label="Own org only" />,
-        member: <No />,
-      },
-      { what: "Assign fellow managers to a project", admin: <Yes />, manager: <Yes />, member: <No /> },
-      { what: "Create user accounts", admin: <Yes />, manager: <Some label="Members only" />, member: <No /> },
-      {
-        what: "See other people's accounts",
-        admin: <Yes />,
-        manager: <Some label="Own org only" />,
-        member: <No />,
-      },
-      {
-        what: "Switch into someone's account",
-        admin: <Some label="Not other Admins" />,
-        manager: <Some label="Own org members" />,
-        member: <No />,
-      },
-      { what: "View / reset a password", admin: <Yes />, manager: <No />, member: <No /> },
-      { what: "Add and edit tasks", admin: <Yes />, manager: <Yes />, member: <Yes /> },
-      {
-        what: "Delete a task or project",
-        admin: <Yes />,
-        manager: <Yes />,
-        member: <Some label="By request" />,
-      },
-      { what: "Import tasks from CSV / Excel", admin: <Yes />, manager: <Yes />, member: <Yes /> },
-      { what: "Export reports (PDF / Excel / JSON)", admin: <Yes />, manager: <Yes />, member: <Yes /> },
-      { what: "Edit workflow statuses", admin: <Yes />, manager: <No />, member: <No /> },
-      { what: "Approve delete & password requests", admin: <Yes />, manager: <No />, member: <No /> },
-      { what: "Read their own activity log", admin: <Yes />, manager: <Yes />, member: <Yes /> },
-      {
-        what: "Read someone else's activity log",
-        admin: <Yes />,
-        manager: <No />,
-        member: <No />,
-      },
-      { what: "See the per project notification board", admin: <Yes />, manager: <No />, member: <No /> },
-    ];
+  const rows: {
+    what: string;
+    admin: React.ReactNode;
+    subAdmin: React.ReactNode;
+    manager: React.ReactNode;
+    member: React.ReactNode;
+  }[] = [
+    {
+      what: "See every assignment in the workspace",
+      admin: <Yes />,
+      subAdmin: <No />,
+      manager: <No />,
+      member: <No />,
+    },
+    {
+      what: "See every assignment's locked card in their own organization",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <Yes />,
+    },
+    {
+      what: "See an assignment they're assigned to",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <Yes />,
+    },
+    { what: "Create an organization", admin: <Yes />, subAdmin: <No />, manager: <No />, member: <No /> },
+    {
+      what: "Edit an organization's details or membership",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org only" />,
+      manager: <No />,
+      member: <No />,
+    },
+    { what: "Create an assignment", admin: <Yes />, subAdmin: <Yes />, manager: <Yes />, member: <Yes /> },
+    {
+      what: "Staff an assignment with people",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org only" />,
+      manager: <Some label="Own org only" />,
+      member: <No />,
+    },
+    {
+      what: "Assign fellow managers to an assignment",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <No />,
+    },
+    {
+      what: "Reorder or regroup categories and sub-assignments",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <No />,
+    },
+    {
+      what: "Create user accounts",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org, up to Sub-Admin" />,
+      manager: <Some label="Members only" />,
+      member: <No />,
+    },
+    {
+      what: "Promote someone to Sub-Admin",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org, never to Admin" />,
+      manager: <No />,
+      member: <No />,
+    },
+    {
+      what: "See other people's accounts",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org only" />,
+      manager: <Some label="Own org only" />,
+      member: <No />,
+    },
+    {
+      what: "Switch into someone's account",
+      admin: <Some label="Not Admins or Sub-Admins" />,
+      subAdmin: <Some label="Own org, Manager/Member" />,
+      manager: <Some label="Own org members" />,
+      member: <No />,
+    },
+    { what: "View / reset a password", admin: <Yes />, subAdmin: <No />, manager: <No />, member: <No /> },
+    { what: "Add and edit tasks", admin: <Yes />, subAdmin: <Yes />, manager: <Yes />, member: <Yes /> },
+    {
+      what: "Delete a task or assignment",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <Some label="By request" />,
+    },
+    {
+      what: "Import tasks from CSV / Excel",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <Yes />,
+    },
+    {
+      what: "Export reports (PDF / Excel / JSON)",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <Yes />,
+    },
+    { what: "Edit workflow statuses", admin: <Yes />, subAdmin: <No />, manager: <No />, member: <No /> },
+    {
+      what: "Resolve delete requests",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org only" />,
+      manager: <No />,
+      member: <No />,
+    },
+    {
+      what: "Resolve password requests",
+      admin: <Yes />,
+      subAdmin: <No />,
+      manager: <No />,
+      member: <No />,
+    },
+    {
+      what: "Read their own activity log",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Yes />,
+      member: <Yes />,
+    },
+    {
+      what: "Read someone else's activity log",
+      admin: <Yes />,
+      subAdmin: <No />,
+      manager: <No />,
+      member: <No />,
+    },
+    {
+      what: "See the per-assignment notification board",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org only" />,
+      manager: <No />,
+      member: <No />,
+    },
+    {
+      what: "Read the organization's sent-email log",
+      admin: <Yes />,
+      subAdmin: <Some label="Own org only" />,
+      manager: <No />,
+      member: <No />,
+    },
+  ];
 
   return (
     <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full min-w-[560px] text-sm">
+      <table className="w-full min-w-[680px] text-sm">
         <thead className="bg-muted/50 text-xs">
           <tr>
             <th className="px-3 py-2 text-left font-medium text-muted-foreground">Can they…</th>
             <th className="w-24 px-3 py-2 font-medium text-violet-600 dark:text-violet-300">
               Admin
+            </th>
+            <th className="w-28 px-3 py-2 font-medium text-violet-500 dark:text-violet-400">
+              Sub-Admin
             </th>
             <th className="w-28 px-3 py-2 font-medium text-blue-600 dark:text-blue-300">
               Manager
@@ -192,6 +295,7 @@ function PermissionMatrix() {
             <tr key={row.what} className="border-t">
               <td className="px-3 py-2 text-muted-foreground">{row.what}</td>
               <td className="px-3 py-2 text-center">{row.admin}</td>
+              <td className="px-3 py-2 text-center">{row.subAdmin}</td>
               <td className="px-3 py-2 text-center">{row.manager}</td>
               <td className="px-3 py-2 text-center">{row.member}</td>
             </tr>
@@ -209,7 +313,7 @@ const SECTIONS: Section[] = [
     id: "overview",
     title: "How the whole system fits together",
     icon: LayoutDashboard,
-    summary: "The five levels of the hierarchy, and the two rules that decide who sees what.",
+    summary: "The six levels of the hierarchy, and the two rules that decide who sees what.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
@@ -217,7 +321,7 @@ const SECTIONS: Section[] = [
           you both what contains what, and who is allowed to look at each level.
         </P>
         <SystemMap />
-        <H>The five levels</H>
+        <H>The six levels</H>
         <Bullets
           items={[
             <>
@@ -230,12 +334,17 @@ const SECTIONS: Section[] = [
               businesses.
             </>,
             <>
-              <strong>Project</strong>, a body of work inside one organization, with its own
+              <strong>Assignment</strong>, a body of work inside one organization, with its own
               managers, members, logo and dates.
             </>,
             <>
-              <strong>Category</strong>, a heading that groups tasks inside a project (&ldquo;Design&rdquo;,
-              &ldquo;Procurement&rdquo;, &ldquo;Launch&rdquo;).
+              <strong>Sub-Assignment</strong>, a grouping of categories inside an assignment —
+              for breaking one assignment into phases or workstreams. Every assignment gets a
+              default one (&ldquo;General&rdquo;) so nothing has to move before it has somewhere to live.
+            </>,
+            <>
+              <strong>Category</strong>, a heading that groups tasks inside a sub-assignment
+              (&ldquo;Design&rdquo;, &ldquo;Procurement&rdquo;, &ldquo;Launch&rdquo;).
             </>,
             <>
               <strong>Task</strong>, the actual unit of work, with an assignee, a priority, a
@@ -247,10 +356,10 @@ const SECTIONS: Section[] = [
         <Callout tone="info" title="The two rules, in one line each">
           <p>
             <strong>Organization decides who you can see.</strong> Being in one lets you find its
-            people when staffing a project.
+            people when staffing an assignment.
           </p>
           <p className="mt-1">
-            <strong>Assignment decides what you can open.</strong> A project shows up for you only
+            <strong>Assignment decides what you can open.</strong> An assignment shows up for you only
             once you are its manager, its member, or the person who created it.
           </p>
         </Callout>
@@ -259,35 +368,48 @@ const SECTIONS: Section[] = [
   },
   {
     id: "roles",
-    title: "The three roles, and exactly what each can do",
+    title: "The four roles, and exactly what each can do",
     icon: Shield,
-    summary: "Admin, Manager, Member, the full permission matrix.",
+    summary: "Admin, Sub-Admin, Manager, Member, the full permission matrix.",
     body: (
       <div className="flex flex-col gap-4">
         <H>Admin</H>
         <P>
-          You. There is normally one Admin. You see every organization, every project, every task
+          You. There is normally one Admin. You see every organization, every assignment, every task
           and every person, whether or not you are assigned to anything. You are the only one who
-          can create organizations, decide who belongs to them, view or reset passwords, edit the
-          workflow statuses, and approve delete and password requests. You are also the only one
-          who can read another person&apos;s activity log, and the only one with the per project
-          notification board.
+          can create or delete an organization, view or reset a password, edit the workflow
+          statuses, and approve password requests. You are also the only one who can read another
+          person&apos;s activity log.
+        </P>
+
+        <H>Sub-Admin</H>
+        <P>
+          Full control of one or more organizations, without the Admin&apos;s workspace-wide
+          reach. A Sub-Admin sees every assignment&apos;s locked card in their own organizations,
+          can edit an organization&apos;s details and membership, create and manage user accounts
+          up to and including promoting someone to a fellow Sub-Admin, resolve delete requests,
+          and read their organization&apos;s sent-email log. They can never touch an Admin or
+          another Sub-Admin&apos;s account, never cross into an organization they don&apos;t
+          belong to, and never create, delete, or move an assignment between organizations. Think
+          of it as the Admin&apos;s power, scoped to the companies you actually run.
         </P>
 
         <H>Manager</H>
         <P>
           A manager runs one or more companies&apos; work for you. They see the people in{" "}
           <em>their own organizations</em> and nobody else&apos;s, one company&apos;s manager
-          never learns another company&apos;s staff list. They see only the projects they have
-          been assigned to or created; there is no default view of anyone else&apos;s work. Within
-          their projects they have full control: add and delete tasks and categories, staff the
-          project, import data, delete the project.
+          never learns another company&apos;s staff list. Every assignment in their organizations
+          shows up as a card, but only the ones they&apos;ve been assigned to or created actually
+          open. Within their assignments they have full control: add and delete tasks and
+          categories, reorder or regroup them, staff the assignment, import data, delete the
+          assignment.
         </P>
 
         <H>Member</H>
         <P>
-          Someone doing the work. They see only the projects they&apos;ve been put on. Inside
-          those they can add and edit tasks, comment, tick checklists and log time freely, but
+          Someone doing the work. Every assignment in their organizations shows up as a locked
+          card, but only the ones they&apos;ve been put on actually open. Inside those they can
+          add and edit tasks, comment, tick checklists and log time freely, but
           they cannot delete anything. Instead, deleting raises a request the Admin approves. They
           cannot see other people&apos;s accounts at all.
         </P>
@@ -321,15 +443,15 @@ const SECTIONS: Section[] = [
               and members who work for that company.
             </>,
             <>
-              Those managers can now create projects inside that organization and staff them from
+              Those managers can now create assignments inside that organization and staff them from
               that roster, and nothing outside it.
             </>,
           ]}
         />
 
         <Callout tone="warn" title="Membership is not access">
-          Putting someone in an organization does <strong>not</strong> show them its projects. It
-          only lets them be found in the people pickers. A project stays invisible until someone
+          Putting someone in an organization does <strong>not</strong> show them its assignments. It
+          only lets them be found in the people pickers. An assignment stays invisible until someone
           is actually assigned to it.
         </Callout>
 
@@ -337,7 +459,7 @@ const SECTIONS: Section[] = [
         <P>
           Click the pencil on an organization&apos;s card. Alongside the name and description
           you can upload a logo, PNG, JPEG, WebP or SVG, up to 2 MB. It appears on the
-          organization&apos;s card and beside the organization name on every project filed under
+          organization&apos;s card and beside the organization name on every assignment filed under
           it, which makes a workspace with several companies far quicker to scan.
         </P>
         <P>
@@ -355,7 +477,7 @@ const SECTIONS: Section[] = [
 
         <H>Deleting an organization</H>
         <P>
-          Its projects are not deleted; they become unassigned and only you can see them until you
+          Its assignments are not deleted; they become unassigned and only you can see them until you
           move them into another organization. The user accounts are untouched.
         </P>
       </div>
@@ -365,19 +487,19 @@ const SECTIONS: Section[] = [
     id: "project-folders",
     title: "Folders",
     icon: Folder,
-    summary: "Filing for projects, inside an organization. Never changes access.",
+    summary: "Filing for assignments, inside an organization. Never changes access.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
-          A folder is a drawer inside an organization that projects sit in, Client Work, Internal,
+          A folder is a drawer inside an organization that assignments sit in, Client Work, Internal,
           Archive 2025, whatever suits how you work. The full shape is{" "}
-          <strong>Organization → Folder → Project → Category → Task</strong>.
+          <strong>Organization → Folder → Assignment → Sub-Assignment → Category → Task</strong>.
         </P>
 
         <Callout tone="warn" title="Folders are filing, not permission">
-          Moving a project into a folder changes <strong>nothing</strong> about who can open it.
-          Access is still exactly the project&apos;s managers, its assigned members, whoever
-          created it, and the Admin. Putting ten projects in one folder does not give anyone
+          Moving an assignment into a folder changes <strong>nothing</strong> about who can open it.
+          Access is still exactly the assignment&apos;s managers, its assigned members, whoever
+          created it, and the Admin. Putting ten assignments in one folder does not give anyone
           sight of the other nine.
         </Callout>
 
@@ -385,7 +507,7 @@ const SECTIONS: Section[] = [
         <Steps
           items={[
             <>
-              On the <strong>Projects</strong> page, click <strong>New folder</strong> in the row
+              On the <strong>Assignments</strong> page, click <strong>New folder</strong> in the row
               of folder chips above the search box.
             </>,
             <>
@@ -393,70 +515,70 @@ const SECTIONS: Section[] = [
               to; a Manager&apos;s folder goes into their own organization automatically.
             </>,
             <>
-              Click any chip to show only that folder&apos;s projects. <strong>All projects</strong>{" "}
+              Click any chip to show only that folder&apos;s assignments. <strong>All assignments</strong>{" "}
               clears it again.
             </>,
           ]}
         />
         <P>
-          Admins and Managers create folders. Members file projects into folders that already
+          Admins and Managers create folders. Members file assignments into folders that already
           exist, but don&apos;t make new ones. Every organization starts with one called{" "}
           <strong>General</strong>, and that one can be renamed but not deleted, it&apos;s the
           fallback everything else relies on.
         </P>
 
-        <H>Moving a project</H>
+        <H>Moving an assignment</H>
         <P>
-          Hover a project, card or list row, and use the folder button beside its star. Pick a
+          Hover an assignment, card or list row, and use the folder button beside its star. Pick a
           folder, or <strong>Remove from folder</strong> to leave it unfiled. Only folders in that
-          project&apos;s own organization are offered, because a project and its folder always
-          belong to the same company. Whoever can edit a project can re-file it.
+          assignment&apos;s own organization are offered, because an assignment and its folder always
+          belong to the same company. Whoever can edit an assignment can re-file it.
         </P>
 
-        <H>Which folder a new project goes into</H>
+        <H>Which folder a new assignment goes into</H>
         <P>
-          Every project is filed on creation, and you never have to hunt for the right folder:
+          Every assignment is filed on creation, and you never have to hunt for the right folder:
           the picker opens on <strong>your default folder</strong>, which is worked out as{" "}
           <em>wherever the work already assigned to you lives</em>, the folder holding most of
-          the projects you manage or are a member of. If nobody has assigned you anything yet, it
+          the assignments you manage or are a member of. If nobody has assigned you anything yet, it
           falls back to your organization&apos;s General folder.
         </P>
         <P>
-          Admins and Managers can change the choice in the New Project dialog. Members
-          don&apos;t see a picker at all, their project is filed into that same default, and the
+          Admins and Managers can change the choice in the New Assignment dialog. Members
+          don&apos;t see a picker at all, their assignment is filed into that same default, and the
           dialog tells them which folder and organization it&apos;s going into.
         </P>
 
-        <H>Projects with no folder</H>
+        <H>Assignments with no folder</H>
         <P>
-          A project can sit outside every folder; it shows as <strong>Unfiled</strong>, and the
+          An assignment can sit outside every folder; it shows as <strong>Unfiled</strong>, and the
           Unfiled chip only appears when something is actually in that state. Deleting a folder
-          never deletes projects, they simply become unfiled.
+          never deletes assignments, they simply become unfiled.
         </P>
       </div>
     ),
   },
   {
     id: "project-visibility",
-    title: "Who can see a project",
+    title: "Who can see an assignment",
     icon: FolderKanban,
     summary: "No default view. Assignment is the only way in, plus the Admin.",
     body: (
       <div className="flex flex-col gap-4">
         <Callout tone="good" title="The rule">
-          Every project is visible, by name and manager only, to anyone in its organization — a
+          Every assignment is visible, by name and manager only, to anyone in its organization — a
           locked card they can&apos;t open. Opening it for real, and seeing what&apos;s inside,
           is still exactly four kinds of person: the Admin; its assigned managers; its assigned
           members; and whoever created it. Nobody else, no matter their role.
         </Callout>
 
-        <Callout tone="good" title="And inside a project, task by task">
-          Opening a project is not the same as seeing everything in it. A <strong>task</strong>
-          {" "}is visible to the Admin, the project&apos;s managers, whoever created the project,
+        <Callout tone="good" title="And inside an assignment, task by task">
+          Opening an assignment is not the same as seeing everything in it. A <strong>task</strong>
+          {" "}is visible to the Admin, the assignment&apos;s managers, whoever created the assignment,
           the person it&apos;s <strong>assigned to</strong>, and the person who{" "}
-          <strong>created</strong> it. A member added to a project therefore sees the categories
+          <strong>created</strong> it. A member added to an assignment therefore sees the categories
           and their own tasks, not their colleagues&apos; work. Since a task with no assignee is
-          seen only by its creator and the project&apos;s managers, assigning work is what puts it
+          seen only by its creator and the assignment&apos;s managers, assigning work is what puts it
           in front of someone.
         </Callout>
 
@@ -464,7 +586,7 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              A brand new project opens for <strong>you alone</strong>. Everyone else in its
+              A brand new assignment opens for <strong>you alone</strong>. Everyone else in its
               organization sees it exist, as a locked card, until you add them.
             </>,
             <>
@@ -473,32 +595,32 @@ const SECTIONS: Section[] = [
               inside it (see below).
             </>,
             <>
-              Add a <strong>fellow manager</strong> and they get the project on their side too,
+              Add a <strong>fellow manager</strong> and they get the assignment on their side too,
               with the same control you have.
             </>,
             <>
-              Remove someone from the project and it goes back to a locked card on their side
+              Remove someone from the assignment and it goes back to a locked card on their side
               immediately.
             </>,
             <>
-              Managers who are <em>not</em> on the project see only the locked card, its name
+              Managers who are <em>not</em> on the assignment see only the locked card, its name
               and manager, nothing from inside it.
             </>,
           ]}
         />
 
-        <H>Creating a project</H>
+        <H>Creating an assignment</H>
         <Steps
           items={[
             <>
-              <strong>Projects → New Project.</strong> Give it a name, and a logo if you like.
+              <strong>Assignments → New Assignment.</strong> Give it a name, and a logo if you like.
             </>,
             <>
               Pick the <strong>organization</strong> it belongs to. As Admin you may pick any; a
               Manager picks from their own. Everything below re-filters to that organization.
             </>,
             <>
-              Choose <strong>project managers</strong> (fellow managers who will co-run it) and{" "}
+              Choose <strong>assignment managers</strong> (fellow managers who will co-run it) and{" "}
               <strong>assigned members</strong> (the people doing the work).
             </>,
             <>
@@ -510,9 +632,9 @@ const SECTIONS: Section[] = [
 
         <H>Changing the roster later</H>
         <P>
-          Open the project and click <strong>Edit</strong>. The same pickers appear. Newly added
+          Open the assignment and click <strong>Edit</strong>. The same pickers appear. Newly added
           people are notified; removed people lose access at once. Only the Admin can move a
-          project to a different organization.
+          assignment to a different organization.
         </P>
       </div>
     ),
@@ -532,7 +654,7 @@ const SECTIONS: Section[] = [
           create form.
         </P>
         <Callout tone="warn" title="Always give them an organization">
-          A user who belongs to no organization can&apos;t be staffed onto any project and
+          A user who belongs to no organization can&apos;t be staffed onto any assignment and
           won&apos;t appear in anybody&apos;s people picker. The Add user form insists on at
           least one for that reason, and the Users list flags anyone in that state with{" "}
           <em>None, can&apos;t be staffed</em>.
@@ -627,14 +749,14 @@ const SECTIONS: Section[] = [
       <div className="flex flex-col gap-4">
         <P>
           The dashboard shows the same widgets to everyone; only the scope differs. The Admin sees
-          the whole workspace, a Manager sees their assigned projects, a Member sees theirs.
+          the whole workspace, a Manager sees their assigned assignments, a Member sees theirs.
         </P>
 
         <H>The four tiles across the top</H>
         <Bullets
           items={[
             <>
-              <strong>Projects</strong>, how many you&apos;re on, and the total task count across
+              <strong>Assignments</strong>, how many you&apos;re on, and the total task count across
               them.
             </>,
             <>
@@ -677,7 +799,7 @@ const SECTIONS: Section[] = [
               red part of each bar is already overdue.
             </>,
             <>
-              <strong>Projects</strong>, every project you&apos;re on, most-at-risk first, with a
+              <strong>Assignments</strong>, every assignment you&apos;re on, most-at-risk first, with a
               completion bar and an overdue count.
             </>,
             <>
@@ -687,10 +809,10 @@ const SECTIONS: Section[] = [
           ]}
         />
 
-        <H>The per project dashboard</H>
+        <H>The per assignment dashboard</H>
         <P>
-          Every project also has its own <strong>Dashboard</strong> tab next to Table and Kanban,
-          which breaks the same numbers down by category and assignee for that project alone.
+          Every assignment also has its own <strong>Dashboard</strong> tab next to Table and Kanban,
+          which breaks the same numbers down by category and assignee for that assignment alone.
         </P>
       </div>
     ),
@@ -702,7 +824,7 @@ const SECTIONS: Section[] = [
     summary: "The table, the Kanban board, and everything inside a task.",
     body: (
       <div className="flex flex-col gap-4">
-        <H>Three ways to look at a project</H>
+        <H>Three ways to look at an assignment</H>
         <Bullets
           items={[
             <>
@@ -719,7 +841,7 @@ const SECTIONS: Section[] = [
               drop it straight onto a category band to change its category at the same time.
             </>,
             <>
-              <strong>Dashboard</strong>, charts for this project alone.
+              <strong>Dashboard</strong>, charts for this assignment alone.
             </>,
           ]}
         />
@@ -728,26 +850,37 @@ const SECTIONS: Section[] = [
         <Steps
           items={[
             <>
-              Add a <strong>category</strong> first if you want the tasks grouped, the button
-              sits at the top of the project, next to Import and Export. A name can only be used
-              once per project, so adding one that already exists simply takes you to it. Rename
-              one later with the pencil beside its heading. Without a category, tasks land under
-              &ldquo;Uncategorized&rdquo;.
+              The table is grouped in two levels: <strong>sub-assignments</strong> contain{" "}
+              <strong>categories</strong>, which contain tasks. Every assignment starts with one
+              default sub-assignment (&ldquo;General&rdquo;); add another from the toolbar when
+              you want to split the work into phases or workstreams.
             </>,
             <>
-              Every category starts collapsed, click its heading to open it. Inside, type a name
-              in the row at the bottom and press <strong>Add</strong> (Enter still works), or
-              press <strong>Add with details</strong> to fill in the description, priority,
-              status, due date and assignee first and confirm with <strong>Add task</strong>.
+              Add a <strong>category</strong> from inside the sub-assignment section you want it
+              in. A name can only be used once per assignment, so adding one that already exists
+              simply takes you to it. Rename one later with the pencil beside its heading.
             </>,
             <>
-              Click the task name to open its drawer, where you set the description, assignee, due
+              Every sub-assignment and category starts collapsed, click its heading to open it.
+              Inside a category, type a name in the row at the bottom and press{" "}
+              <strong>Add</strong> (Enter still works), or press <strong>Add with details</strong>{" "}
+              to fill in the description, priority, status, due date and assignee first and
+              confirm with <strong>Add task</strong>.
+            </>,
+            <>
+              Click the task name to open its editor, where you set the description, assignee, due
               date, priority, status and repeat schedule.
             </>,
             <>
-              Tasks are listed newest first, and anything marked <strong>Done</strong> drops to
-              the bottom of its category in faded green, so what&apos;s still open is always at
-              the top.
+              A new task lands at the <strong>top</strong> of its category, so what you just added
+              is always the first thing you see. Anything marked <strong>Done</strong> drops in
+              faded green, letting what&apos;s still open rise to the top over time.
+            </>,
+            <>
+              Managers and above can drag a category to reorder it, or drag it into a different
+              sub-assignment to regroup it, and can drag whole sub-assignments to reorder those
+              too. Everyone else still sees and uses the same structure, just without the drag
+              handles.
             </>,
           ]}
         />
@@ -810,7 +943,7 @@ const SECTIONS: Section[] = [
           </p>
           <p className="mt-1">
             <strong>&ldquo;Waiting for Feedback&rdquo;</strong> and <strong>&ldquo;Feedback Asked&rdquo;</strong> send an
-            email to the project&apos;s manager when a task moves into them.
+            email to the assignment&apos;s manager when a task moves into them.
           </p>
         </Callout>
         <P>
@@ -838,23 +971,23 @@ const SECTIONS: Section[] = [
           items={[
             <>
               <strong>Someone comments on a task</strong>, the assignee, whoever created the task
-              and the project&apos;s managers are all told. This is the feedback loop: a manager
+              and the assignment&apos;s managers are all told. This is the feedback loop: a manager
               leaving a note reaches the person who has to act on it.
             </>,
             <>
-              <strong>A task is assigned</strong>, the new assignee and the project&apos;s
+              <strong>A task is assigned</strong>, the new assignee and the assignment&apos;s
               managers.
             </>,
             <>
               <strong>A status moves to Done, Waiting for Feedback or Feedback Asked</strong>, the
-              project&apos;s managers and the assignee.
+              assignment&apos;s managers and the assignee.
             </>,
             <>
-              <strong>You&apos;re added to a project</strong>, you get both an in app notification
+              <strong>You&apos;re added to an assignment</strong>, you get both an in app notification
               and an email.
             </>,
             <>
-              <strong>Tasks are imported</strong>, everyone on the project.
+              <strong>Tasks are imported</strong>, everyone on the assignment.
             </>,
           ]}
         />
@@ -868,7 +1001,7 @@ const SECTIONS: Section[] = [
 
         <Callout tone="info" title="Clicking takes you to the exact task">
           A notification about a comment opens that task&apos;s drawer directly, not just the
-          project. Use <strong>Back</strong> in the top bar to return to your notification list.
+          assignment. Use <strong>Back</strong> in the top bar to return to your notification list.
         </Callout>
 
         <H>They stay unread until you open them</H>
@@ -882,26 +1015,28 @@ const SECTIONS: Section[] = [
   },
   {
     id: "admin-notifications",
-    title: "The Admin's project board",
+    title: "The assignment board",
     icon: Bell,
-    summary: "One column per project, the Admin's cross workspace view of everything happening.",
+    summary: "One column per assignment — the Admin's workspace wide view, or a Sub-Admin's own organization.",
     body: (
       <div className="flex flex-col gap-4">
         <P>
-          The Admin&apos;s Notifications page has two tabs. <strong>My notifications</strong> is
-          the ordinary personal list, you get entries there whenever you&apos;re the assignee on
-          a task, same as anyone else. <strong>Project board</strong> is the one built for you.
+          The Admin and a Sub-Admin both get a second tab on Notifications. <strong>My
+          notifications</strong> is the ordinary personal list, you get entries there whenever
+          you&apos;re the assignee on a task, same as anyone else. <strong>Assignment board</strong> is
+          the one built for this role: the Admin&apos;s covers every assignment in the workspace,
+          a Sub-Admin&apos;s covers their own organization&apos;s.
         </P>
 
         <H>How the board works</H>
         <Bullets
           items={[
             <>
-              One column per project, including the quiet ones, so a glance tells you which
+              One column per assignment, including the quiet ones, so a glance tells you which
               companies are moving and which have gone silent.
             </>,
             <>
-              Each column lists that project&apos;s activity newest first: comments, assignments,
+              Each column lists that assignment&apos;s activity newest first: comments, assignments,
               status moves, imports and staffing changes.
             </>,
             <>Click a card to expand it and read the full detail.</>,
@@ -923,7 +1058,7 @@ const SECTIONS: Section[] = [
         <Callout tone="info" title="Why a board rather than a list">
           You can&apos;t switch into your own account to read a manager&apos;s notification tab,
           and a single flat list of everyone&apos;s notifications would be mostly duplicates. The
-          board groups by project instead, which is how you actually think about the work.
+          board groups by assignment instead, which is how you actually think about the work.
         </Callout>
       </div>
     ),
@@ -955,7 +1090,7 @@ const SECTIONS: Section[] = [
             <>Tasks created, edited, reassigned, moved to a new status, and deleted.</>,
             <>Comments written and deleted.</>,
             <>Categories created, renamed and deleted.</>,
-            <>Projects created, edited, cloned and deleted.</>,
+            <>Assignments created, edited, cloned and deleted.</>,
             <>Files imported, with how many rows landed.</>,
             <>Time logged and checklist items ticked.</>,
             <>Account actions, users created or deleted, passwords changed, accounts switched into.</>,
@@ -964,7 +1099,7 @@ const SECTIONS: Section[] = [
 
         <H>Reading it</H>
         <P>
-          Entries are newest first with a timestamp, the thing acted on and the project it was in.
+          Entries are newest first with a timestamp, the thing acted on and the assignment it was in.
           Each is colour coded, green for things created, blue for things changed, red for things
           deleted, violet for account and admin actions, and you can filter to just one of those
           groups or search the text.
@@ -984,11 +1119,11 @@ const SECTIONS: Section[] = [
     summary: "Bring in CSV/Excel data, then trace any task back to the file it came from.",
     body: (
       <div className="flex flex-col gap-4">
-        <H>Importing into a project</H>
+        <H>Importing into an assignment</H>
         <Steps
           items={[
             <>
-              Open the project and click <strong>Import</strong>. Drop in a CSV, Excel or JSON
+              Open the assignment and click <strong>Import</strong>. Drop in a CSV, Excel or JSON
               file.
             </>,
             <>
@@ -1008,15 +1143,15 @@ const SECTIONS: Section[] = [
         />
         <P>
           There&apos;s also a <strong>global import</strong> on the dashboard, which lets you pick
-          (or create) the destination project first and is the quicker route when you&apos;re
+          (or create) the destination assignment first and is the quicker route when you&apos;re
           loading several companies&apos; data in one sitting.
         </P>
 
         <H>The import history</H>
         <P>
           Every import is recorded. <strong>Settings → Import History</strong> lists them all with
-          the file name, the exact date and time, who ran it, which project it went into, how many
-          tasks it created, and any warnings it produced. Search by file, project or person.
+          the file name, the exact date and time, who ran it, which assignment it went into, how many
+          tasks it created, and any warnings it produced. Search by file, assignment or person.
         </P>
 
         <H>Seeing just one import&apos;s tasks</H>
@@ -1026,11 +1161,11 @@ const SECTIONS: Section[] = [
         <Bullets
           items={[
             <>
-              From the history, click <strong>View tasks</strong> on any row, it opens the project
+              From the history, click <strong>View tasks</strong> on any row, it opens the assignment
               with the table already filtered to that import alone.
             </>,
             <>
-              Inside a project, open <strong>Filter → Imported batch</strong> and pick a file. A
+              Inside an assignment, open <strong>Filter → Imported batch</strong> and pick a file. A
               chip appears above the table showing which import you&apos;re looking at; click its ×
               to see everything again.
             </>,
@@ -1051,7 +1186,7 @@ const SECTIONS: Section[] = [
     body: (
       <div className="flex flex-col gap-4">
         <P>
-          The <strong>Download</strong> button in a project offers three formats.
+          The <strong>Download</strong> button in an assignment offers three formats.
         </P>
 
         <H>PDF, the report you hand to someone</H>
@@ -1089,7 +1224,7 @@ const SECTIONS: Section[] = [
 
         <H>JSON, the full backup</H>
         <P>
-          Everything the project contains, including checklists, labels, comments and time logs
+          Everything the assignment contains, including checklists, labels, comments and time logs
           that the other two formats leave out. This is the one to keep as a backup; it can be
           imported back in.
         </P>
@@ -1105,11 +1240,11 @@ const SECTIONS: Section[] = [
       <div className="flex flex-col gap-4">
         <H>Delete requests</H>
         <P>
-          Members can&apos;t delete tasks or projects. When they try, the button says{" "}
+          Members can&apos;t delete tasks or assignments. When they try, the button says{" "}
           <strong>Request delete</strong> and it files a request instead. Nothing is removed until
           the Admin approves it in <strong>Settings → Delete Requests</strong>, where you see what
-          was requested, by whom, and in which project. Approving a project deletion removes the
-          project and everything in it.
+          was requested, by whom, and in which assignment. Approving an assignment deletion removes the
+          assignment and everything in it.
         </P>
 
         <H>Password requests</H>
@@ -1132,28 +1267,28 @@ const SECTIONS: Section[] = [
         <P>
           Top left of every page. It retraces the path you actually took rather than guessing a
           parent page, so arriving at a task from a notification and pressing Back returns you to
-          your notifications, not to the project list. It hides itself when there&apos;s nowhere to
+          your notifications, not to the assignment list. It hides itself when there&apos;s nowhere to
           go back to.
         </P>
 
         <H>Favourites</H>
         <P>
-          Star a project from the projects grid and it pins itself to the sidebar under
+          Star an assignment from the assignments grid and it pins itself to the sidebar under
           Favourites, one click away from anywhere.
         </P>
 
-        <H>Search and filters inside a project</H>
+        <H>Search and filters inside an assignment</H>
         <P>
           The search box matches task names, descriptions, numbers, priorities, statuses and
           dates. The Filter menu narrows by priority, status and import batch, and your choices are
-          remembered per project. The Columns menu hides columns you don&apos;t need.
+          remembered per assignment. The Columns menu hides columns you don&apos;t need.
         </P>
 
         <H>The ? markers</H>
         <P>
           The small <strong>?</strong> next to a heading or field explains it in a sentence or two,
           and links to the section of this handbook that covers it properly. They&apos;re on the
-          dashboard tiles, the project pickers, the filters, the settings tabs and the notification
+          dashboard tiles, the assignment pickers, the filters, the settings tabs and the notification
           board.
         </P>
       </div>
@@ -1173,35 +1308,49 @@ const SECTIONS: Section[] = [
               changing your password.
             </>,
             <>
-              <strong>Organizations</strong> (Admin), create companies, give them a logo, and
-              decide who belongs to each.
+              <strong>Organizations</strong> (Admin, Sub-Admin), create companies, give them a
+              logo, and decide who belongs to each. The Admin creates and deletes; a Sub-Admin
+              only edits and manages membership for organizations they already belong to.
             </>,
             <>
-              <strong>Users</strong> (Admin, Manager), the people you can see, their roles, their
-              organizations, the Switch-to control, and <strong>Edit</strong> for changing any
-              field on an account. Admins additionally get password reveal and reset.
+              <strong>Users</strong> (Admin, Sub-Admin, Manager), the people you can see, their
+              roles, their organizations, the Switch-to control, and <strong>Edit</strong> for
+              changing fields on an account. Admins get password reveal and reset; a Sub-Admin can
+              additionally set a manager or member&apos;s role, including promoting one to a
+              fellow Sub-Admin, but never reaches an Admin or Sub-Admin account.
             </>,
             <>
               <strong>My Activity</strong> (everyone), your own activity log. The Admin gets a
               dropdown here to read anyone&apos;s.
             </>,
             <>
-              <strong>Import History</strong> (Admin, Manager), every import ever run, with a link
-              through to the tasks each one created.
+              <strong>Import History</strong> (Admin, Sub-Admin, Manager), every import ever run,
+              with a link through to the tasks each one created.
             </>,
             <>
-              <strong>Statuses</strong> (Admin), the workflow columns, their labels and colours.
+              <strong>Statuses</strong> (Admin), the workflow columns, their labels and colours —
+              shared workspace wide, so this one stays Admin only.
             </>,
             <>
-              <strong>Delete Requests</strong> (Admin), approve or reject member requested
-              deletions.
+              <strong>Delete Requests</strong> (Admin, Sub-Admin), approve or reject member
+              requested deletions. A Sub-Admin only sees requests for their own organization&apos;s
+              assignments.
             </>,
             <>
-              <strong>Password Requests</strong> (Admin), approve or reject password changes.
+              <strong>Password Requests</strong> (Admin), approve or reject password changes — a
+              proposed password is sensitive enough to stay Admin only.
             </>,
             <>
-              <strong>Meeting Links</strong> (everyone; Admins and Managers can edit), shared
-              links to recurring calls.
+              <strong>Meeting Links</strong> (everyone; Admins, Sub-Admins and Managers can edit),
+              shared links to recurring calls.
+            </>,
+            <>
+              <strong>Email Templates</strong> (Admin), the wording of every automated email —
+              shared workspace wide, so this one stays Admin only.
+            </>,
+            <>
+              <strong>Email Inbox</strong> (Admin, Sub-Admin), a log of every email actually sent.
+              A Sub-Admin only sees their own organization&apos;s log.
             </>,
           ]}
         />
@@ -1215,11 +1364,11 @@ const SECTIONS: Section[] = [
     summary: "The questions that come up most often.",
     body: (
       <div className="flex flex-col gap-4">
-        <H>&ldquo;A manager says they can&apos;t see a project.&rdquo;</H>
+        <H>&ldquo;A manager says they can&apos;t open an assignment.&rdquo;</H>
         <P>
-          They haven&apos;t been assigned to it. Open the project → Edit → add them under{" "}
-          <strong>Project managers</strong>. There is no organization wide or role wide visibility
-          any more.
+          They haven&apos;t been assigned to it. Open the assignment → Edit → add them under{" "}
+          <strong>Assignment managers</strong>. They can already see it exists, as a locked card
+          — every organization member can — but opening it still takes an actual assignment.
         </P>
 
         <H>&ldquo;A manager can&apos;t find a person in the picker.&rdquo;</H>
@@ -1230,15 +1379,15 @@ const SECTIONS: Section[] = [
 
         <H>&ldquo;Someone shows &lsquo;None, can&apos;t be staffed&rsquo; in the Users list.&rdquo;</H>
         <P>
-          They belong to no organization, so nobody can put them on a project. Settings → Users →
+          They belong to no organization, so nobody can put them on an assignment. Settings → Users →
           <strong> Edit</strong> → add them to one.
         </P>
 
         <H>&ldquo;I need to move someone to a different company.&rdquo;</H>
         <P>
           Settings → Users → <strong>Edit</strong> → change their Organizations. Note this only
-          changes who can <em>see</em> them; any project they&apos;re already assigned to stays
-          assigned. Remove them from those projects separately if that&apos;s what you meant.
+          changes who can <em>see</em> them; any assignment they&apos;re already assigned to stays
+          assigned. Remove them from those assignments separately if that&apos;s what you meant.
         </P>
 
         <H>&ldquo;Someone changed their name / needs a different login email.&rdquo;</H>
@@ -1257,7 +1406,7 @@ const SECTIONS: Section[] = [
         <P>
           Not through the activity log, that&apos;s private to the account holder and the Admin.
           What a manager <em>can</em> see is the work itself: the tasks, their statuses, the
-          comments and the time logged in the projects they share.
+          comments and the time logged in the assignments they share.
         </P>
 
         <H>&ldquo;I deleted an import by mistake, is the data gone?&rdquo;</H>

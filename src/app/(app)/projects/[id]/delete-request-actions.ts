@@ -31,7 +31,7 @@ async function announceDeleteRequest(
     projectId,
     actorId,
     type: "delete_request",
-    title: `${who} asked to delete ${kind === "project" ? "the project" : ""} "${label}"`,
+    title: `${who} asked to delete ${kind === "project" ? "the assignment" : ""} "${label}"`,
     body: "Waiting on an Admin to approve or reject it in Settings → Delete Requests.",
     meta: { kind },
     recipientIds: leads,

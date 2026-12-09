@@ -154,8 +154,8 @@ export default async function ProjectDetailPage({
               )}
               {project.organization_name}
               <HelpTip topic="organizations">
-                The organization this project belongs to. Only people in it can be staffed onto
-                the project, plus the Admin, who can be assigned to any project.
+                The organization this assignment belongs to. Only people in it can be staffed
+                onto it, plus the Admin, who can be assigned to any assignment.
               </HelpTip>
             </span>
           )}

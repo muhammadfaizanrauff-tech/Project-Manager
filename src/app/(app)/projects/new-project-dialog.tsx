@@ -72,14 +72,14 @@ export function NewProjectDialog({
           trigger ?? (
             <Button className="rounded-full">
               <Plus className="size-4" />
-              New Project
+              New Assignment
             </Button>
           )
         }
       />
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create a project</DialogTitle>
+          <DialogTitle>Create an assignment</DialogTitle>
         </DialogHeader>
 
         <form action={formAction} className="flex flex-col gap-4">
@@ -91,7 +91,7 @@ export function NewProjectDialog({
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col gap-1.5">
-              <Label>Project logo (optional)</Label>
+              <Label>Assignment logo (optional)</Label>
               <Input
                 ref={fileInputRef}
                 type="file"
@@ -107,7 +107,7 @@ export function NewProjectDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="name">Project name</Label>
+            <Label htmlFor="name">Assignment name</Label>
             <Input id="name" name="name" placeholder="Website Redesign" required />
           </div>
 
@@ -128,15 +128,16 @@ export function NewProjectDialog({
 
           {canAssignPeople ? (
             <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              A new project is visible to <strong>you alone</strong> until you assign someone. Add
-              members to let people work on it, or fellow managers to share control of it.
-              {isAdmin && " As Admin you see every project regardless."}
+              A new assignment opens for <strong>you alone</strong> until you assign someone —
+              everyone else in its organization sees it exist, as a locked card. Add members to
+              let people work on it, or fellow managers to share control of it.
+              {isAdmin && " As Admin you can open every assignment regardless."}
             </p>
           ) : (
             <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               {defaultOrganizationName ? (
                 <>
-                  This project is filed under <strong>{defaultOrganizationName}</strong>
+                  This assignment is filed under <strong>{defaultOrganizationName}</strong>
                   {defaultFolderName ? (
                     <>
                       {" "}
@@ -146,7 +147,8 @@ export function NewProjectDialog({
                   automatically.{" "}
                 </>
               ) : null}
-              It&apos;s visible to <strong>you alone</strong> until a manager adds someone to it.
+              It opens for <strong>you alone</strong> until a manager adds someone to it —
+              everyone else in the organization will still see it exist, as a locked card.
             </p>
           )}
 
@@ -170,7 +172,7 @@ export function NewProjectDialog({
           <DialogFooter>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Create project
+              Create assignment
             </Button>
           </DialogFooter>
         </form>
