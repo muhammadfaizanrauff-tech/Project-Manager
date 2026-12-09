@@ -931,9 +931,9 @@ const SECTIONS: Section[] = [
         <H>Statuses</H>
         <P>
           Statuses are the columns of your workflow, and the Admin configures them in{" "}
-          <strong>Settings → Statuses</strong>. Each has a label, a colour and a position. Out of
-          the box: Not Started, Started, In Progress, Pending, Pending Approval, Waiting for
-          Feedback, Feedback Asked, Done.
+          <strong>Settings → Statuses</strong> — add, rename, recolour or remove any of them.
+          Each has a label, a colour and a position. Out of the box: Not Started (grey), Started
+          (yellow), Pending (red), Done (green), Feedback needed (blue).
         </P>
         <Callout tone="warn" title="Two labels are special">
           <p>
@@ -942,8 +942,8 @@ const SECTIONS: Section[] = [
             dashboards read zero.
           </p>
           <p className="mt-1">
-            <strong>&ldquo;Waiting for Feedback&rdquo;</strong> and <strong>&ldquo;Feedback Asked&rdquo;</strong> send an
-            email to the assignment&apos;s manager when a task moves into them.
+            <strong>&ldquo;Feedback needed&rdquo;</strong> sends an email to the assignment&apos;s
+            manager when a task moves into it.
           </p>
         </Callout>
         <P>
@@ -979,7 +979,7 @@ const SECTIONS: Section[] = [
               managers.
             </>,
             <>
-              <strong>A status moves to Done, Waiting for Feedback or Feedback Asked</strong>, the
+              <strong>A status moves to Done or Feedback needed</strong>, the
               assignment&apos;s managers and the assignee.
             </>,
             <>

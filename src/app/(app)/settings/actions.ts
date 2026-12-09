@@ -362,12 +362,31 @@ export async function createStatus(label: string, color: string) {
   await requireRole("admin");
   const supabase = await createClient();
   const { count } = await supabase.from("statuses").select("id", { count: "exact", head: true });
-  const { error } = await supabase
+  // Returning the inserted row (not just { ok: true }) matters here: the UI
+  // needs the real database id to edit or delete this status afterward,
+  // rather than faking one it can never actually match against.
+  const { data, error } = await supabase
     .from("statuses")
-    .insert({ label, color, position: count ?? 0 });
+    .insert({ label, color, position: count ?? 0 })
+    .select("id, label, color, position")
+    .single();
   if (error) return { error: error.message };
   revalidatePath("/settings");
-  return { ok: true };
+  return { data };
+}
+
+export async function updateStatus(id: string, label: string, color: string) {
+  await requireRole("admin");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("statuses")
+    .update({ label, color })
+    .eq("id", id)
+    .select("id, label, color, position")
+    .single();
+  if (error) return { error: error.message };
+  revalidatePath("/settings");
+  return { data };
 }
 
 export async function deleteStatus(id: string) {

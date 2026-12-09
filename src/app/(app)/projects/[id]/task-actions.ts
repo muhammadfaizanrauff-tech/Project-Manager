@@ -11,7 +11,7 @@ import {
 import { projectLeads, publishEvent } from "@/lib/notifications";
 import { queueDueReminders, queueTaskEditedDigest } from "@/lib/scheduled-emails";
 
-const NOTIFY_STATUS_LABELS = new Set(["Waiting for Feedback", "Feedback Asked"]);
+const NOTIFY_STATUS_LABELS = new Set(["Feedback needed"]);
 
 /** The signed-in user's id and display name, for audit and notification copy. */
 async function actor() {
