@@ -1,6 +1,3 @@
-"use client";
-
-import { Cell, Pie, PieChart } from "recharts";
 import type { Status, TaskRecord } from "@/lib/tasks";
 
 const COLORS = {
@@ -9,6 +6,9 @@ const COLORS = {
   blocked: "#e03e3e",
 };
 
+// Plain SVG, not recharts — this renders once per category on the default
+// Table view, so pulling in the whole charting library just for a 40px ring
+// was the single heaviest thing on the page most people land on.
 export function CategoryDonut({
   tasks,
   statuses,
@@ -26,7 +26,7 @@ export function CategoryDonut({
         className="flex shrink-0 items-center justify-center rounded-full border border-dashed text-[9px] text-muted-foreground"
         style={{ width: size, height: size }}
       >
-       , 
+       ,
       </div>
     );
   }
@@ -42,29 +42,39 @@ export function CategoryDonut({
   const progress = total - done - blocked;
   const percent = Math.round((done / total) * 100);
 
-  const data = [
+  const segments = [
     { key: "done", value: done, color: COLORS.done },
     { key: "progress", value: progress, color: COLORS.progress },
     { key: "blocked", value: blocked, color: COLORS.blocked },
   ].filter((d) => d.value > 0);
 
+  const radius = size * 0.41;
+  const circumference = 2 * Math.PI * radius;
+  const strokeWidth = size * 0.18;
+  let offset = 0;
+
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <PieChart width={size} height={size}>
-        <Pie
-          data={data}
-          dataKey="value"
-          innerRadius={size * 0.32}
-          outerRadius={size * 0.5}
-          startAngle={90}
-          endAngle={-270}
-          stroke="none"
-        >
-          {data.map((d) => (
-            <Cell key={d.key} fill={d.color} />
-          ))}
-        </Pie>
-      </PieChart>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        {segments.map((seg) => {
+          const length = (seg.value / total) * circumference;
+          const dashoffset = -offset;
+          offset += length;
+          return (
+            <circle
+              key={seg.key}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={seg.color}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${length} ${circumference - length}`}
+              strokeDashoffset={dashoffset}
+            />
+          );
+        })}
+      </svg>
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <span className="text-[9px] font-semibold text-foreground">{percent}%</span>
       </div>

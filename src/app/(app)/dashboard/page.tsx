@@ -1,14 +1,23 @@
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyIllustration } from "@/components/empty-illustration";
 import { HelpTip } from "@/components/help-tip";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentProfile } from "@/lib/auth";
 import { getDashboardData } from "@/lib/dashboard";
-import { GlobalDashboard } from "./global-dashboard";
 import { GlobalImportDialog } from "./global-import-dialog";
+
+// recharts is the heaviest dependency on the first page most people land on
+// after signing in — split it into its own chunk instead of the route's main
+// bundle, same pattern already used for the in-project dashboard tab.
+const GlobalDashboard = dynamic(
+  () => import("./global-dashboard").then((m) => m.GlobalDashboard),
+  { loading: () => <Skeleton className="h-96 w-full rounded-md" /> },
+);
 
 const ROLE_BLURB: Record<string, string> = {
   admin: "Everything across every organization and assignment.",
