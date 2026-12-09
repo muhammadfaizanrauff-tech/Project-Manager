@@ -1473,6 +1473,13 @@ on conflict (key) do nothing;
 -- in the codebase; is_admin()/is_manager()/current_role() all use plain `=`.
 alter type public.app_role add value if not exists 'sub_admin' after 'admin';
 
+-- Required: a new enum value is only usable once the transaction that added
+-- it has committed. The Supabase SQL editor runs a whole pasted script as
+-- one transaction, so without this explicit commit, every statement below
+-- that references the literal 'sub_admin' fails with "unsafe use of new
+-- value of enum type" even though the ALTER TYPE above it already ran.
+commit;
+
 -- ── 1. Helper functions ─────────────────────────────────────────────────
 create or replace function public.is_sub_admin()
 returns boolean language sql stable security definer set search_path = public as $$
