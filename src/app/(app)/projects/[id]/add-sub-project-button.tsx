@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DEFAULT_ACCENTS } from "@/lib/colors";
 import type { SubProjectRecord } from "@/lib/tasks";
 import { createSubProject } from "./sub-project-actions";
 
@@ -31,6 +32,7 @@ export function AddSubProjectButton({
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [color, setColor] = useState(DEFAULT_ACCENTS[0]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -48,13 +50,14 @@ export function AddSubProjectButton({
 
     setError(null);
     startTransition(async () => {
-      const result = await createSubProject(projectId, trimmed);
+      const result = await createSubProject(projectId, trimmed, color);
       if (result.error) {
         setError(result.error);
         return;
       }
       if (result.data) onCreated(result.data as SubProjectRecord);
       setName("");
+      setColor(DEFAULT_ACCENTS[0]);
       setOpen(false);
     });
   }
@@ -66,6 +69,7 @@ export function AddSubProjectButton({
         setOpen(next);
         if (!next) {
           setName("");
+          setColor(DEFAULT_ACCENTS[0]);
           setError(null);
         }
       }}
@@ -82,26 +86,39 @@ export function AddSubProjectButton({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="new-sub-project-name">Sub-assignment name</Label>
-          <Input
-            id="new-sub-project-name"
-            autoFocus
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="e.g. Phase 1"
-          />
-          {error && <p className="text-xs text-destructive">{error}</p>}
+        <div className="flex items-end gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Label htmlFor="new-sub-project-name">Sub-assignment name</Label>
+            <Input
+              id="new-sub-project-name"
+              autoFocus
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  submit();
+                }
+              }}
+              placeholder="e.g. Phase 1"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="new-sub-project-color">Color</Label>
+            <input
+              id="new-sub-project-color"
+              type="color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              aria-label="Sub-assignment color"
+              className="h-9 w-12 shrink-0 cursor-pointer rounded-md border p-1"
+            />
+          </div>
         </div>
+        {error && <p className="text-xs text-destructive">{error}</p>}
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>

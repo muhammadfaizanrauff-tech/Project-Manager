@@ -42,6 +42,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { CategoryDonut } from "@/components/category-donut";
 import { PrioritySelect, StatusSelect } from "@/components/task-chips";
+import { accentFor } from "@/lib/colors";
 import { upsertById } from "@/lib/utils";
 import type { ImportBatch } from "@/lib/imports";
 import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
@@ -59,7 +60,13 @@ import {
   renameCategory,
   updateTask,
 } from "./task-actions";
-import { deleteSubProject, moveCategory, renameSubProject, reorderSubProjects } from "./sub-project-actions";
+import {
+  deleteSubProject,
+  moveCategory,
+  renameSubProject,
+  reorderSubProjects,
+  setSubProjectColor,
+} from "./sub-project-actions";
 import { NewTaskDialog } from "./new-task-dialog";
 import { ALL_COLUMNS, TableToolbar, type ColumnKey, type TaskFilters } from "./table-toolbar";
 
@@ -68,14 +75,6 @@ const UNCATEGORIZED = { id: "__none__", name: "Uncategorized" };
  *  unlinks rather than destroys them) — same sentinel pattern as UNCATEGORIZED. */
 const UNGROUPED_SUB_PROJECT = { id: "__ungrouped__", name: "Ungrouped" };
 const DEFAULT_FILTERS: TaskFilters = { priorities: [], statusIds: [], importBatchId: null };
-
-const CATEGORY_ACCENTS = ["#2383e2", "#d9730d", "#448361", "#6940a5", "#c14c8a", "#0f7b6c"];
-
-function accentFor(id: string) {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return CATEGORY_ACCENTS[hash % CATEGORY_ACCENTS.length];
-}
 
 type TaskPatch = Parameters<typeof updateTask>[2];
 
@@ -394,6 +393,7 @@ function SortableItem({
 function SubProjectSection({
   projectId,
   subProject,
+  color,
   isCollapsed,
   isRenaming,
   renameValue,
@@ -408,11 +408,13 @@ function SubProjectSection({
   onRenameSubmit,
   onRenameCancel,
   onDelete,
+  onColorChange,
   onCategoryCreated,
   children,
 }: {
   projectId: string;
   subProject: { id: string; name: string };
+  color: string | null;
   isCollapsed: boolean;
   isRenaming: boolean;
   renameValue: string;
@@ -427,6 +429,7 @@ function SubProjectSection({
   onRenameSubmit: () => void;
   onRenameCancel: () => void;
   onDelete: () => void;
+  onColorChange: (color: string) => void;
   onCategoryCreated: (category: CategoryRecord) => void;
   children: React.ReactNode;
 }) {
@@ -436,15 +439,23 @@ function SubProjectSection({
   });
   const { setNodeRef: setDropRef } = useDroppable({ id: `subproject-drop:${subProject.id}` });
 
+  // Whatever hue is picked, it's always applied as a light wash — alpha
+  // suffixes on the hex, same "${accent}1f" trick ProjectTile already uses
+  // in projects-grid.tsx — rather than a solid block, and it blends against
+  // light or dark mode automatically since it's a translucent overlay, not a
+  // fixed shade.
+  const resolvedColor = color ?? accentFor(subProject.id);
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
+    backgroundColor: `${resolvedColor}14`,
+    borderColor: `${resolvedColor}40`,
   };
 
   return (
-    <section ref={setNodeRef} style={style} className="flex flex-col gap-3">
-      <div className="flex w-full items-center justify-between gap-3 rounded-md bg-muted/50 px-4 py-2">
+    <section ref={setNodeRef} style={style} className="flex flex-col gap-3 rounded-xl border p-3">
+      <div className="flex w-full items-center justify-between gap-3 px-1 py-1">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {canReorderStructure && !readOnly && (
             <button
@@ -511,6 +522,16 @@ function SubProjectSection({
               />
             )}
             {!readOnly && (
+              <input
+                type="color"
+                value={resolvedColor}
+                onChange={(e) => onColorChange(e.target.value)}
+                aria-label={`Change ${subProject.name}'s color`}
+                title="Change color"
+                className="size-5 shrink-0 cursor-pointer rounded-full border p-0"
+              />
+            )}
+            {!readOnly && (
               <button
                 onClick={onStartRename}
                 className="text-muted-foreground hover:text-primary"
@@ -535,7 +556,7 @@ function SubProjectSection({
       </div>
 
       {!isCollapsed && (
-        <div ref={setDropRef} className="flex min-w-0 flex-col gap-3 pl-3">
+        <div ref={setDropRef} className="flex min-w-0 flex-col gap-3">
           {children}
         </div>
       )}
@@ -812,6 +833,15 @@ export function TableView({
       }
       setSubProjectRenamingId(null);
       setSubProjectRenameError(null);
+    });
+  }
+
+  function handleSubProjectColorChange(subProjectId: string, color: string) {
+    onSubProjectsChange((prev) =>
+      prev.map((sp) => (sp.id === subProjectId ? { ...sp, color } : sp)),
+    );
+    startTransition(() => {
+      setSubProjectColor(projectId, subProjectId, color);
     });
   }
 
@@ -1398,6 +1428,7 @@ export function TableView({
                 key={section.subProject.id}
                 projectId={projectId}
                 subProject={section.subProject}
+                color={section.subProject.color}
                 isCollapsed={!expandedSubProjects.has(section.subProject.id)}
                 isRenaming={subProjectRenamingId === section.subProject.id}
                 renameValue={subProjectRenameValue}
@@ -1415,6 +1446,7 @@ export function TableView({
                   setSubProjectRenameError(null);
                 }}
                 onDelete={() => handleDeleteSubProject(section.subProject.id)}
+                onColorChange={(color) => handleSubProjectColorChange(section.subProject.id, color)}
                 onCategoryCreated={(category) =>
                   onCategoriesChange((prev) => upsertById(prev, category))
                 }
@@ -1439,6 +1471,7 @@ export function TableView({
             <SubProjectSection
               projectId={projectId}
               subProject={UNGROUPED_SUB_PROJECT}
+              color={null}
               isCollapsed={!expandedSubProjects.has(UNGROUPED_SUB_PROJECT.id)}
               isRenaming={false}
               renameValue=""
@@ -1453,6 +1486,7 @@ export function TableView({
               onRenameSubmit={() => {}}
               onRenameCancel={() => {}}
               onDelete={() => {}}
+              onColorChange={() => {}}
               onCategoryCreated={() => {}}
             >
               <SortableContext

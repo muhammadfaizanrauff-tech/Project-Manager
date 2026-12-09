@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { CategoryRecord, Status, TaskRecord } from "@/lib/tasks";
+import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
 import { exportProjectJson } from "./json-actions";
 
 function downloadBlob(filename: string, contents: string, type: string) {
@@ -26,6 +26,7 @@ export function ExportMenu({
   projectId,
   projectName,
   categories,
+  subProjects,
   tasks,
   statuses,
   generatedBy,
@@ -34,6 +35,7 @@ export function ExportMenu({
   projectId: string;
   projectName: string;
   categories: CategoryRecord[];
+  subProjects: SubProjectRecord[];
   tasks: TaskRecord[];
   statuses: Status[];
   /** Stamped on the PDF — whoever is signed in and asked for the report. */
@@ -63,7 +65,7 @@ export function ExportMenu({
   // default bundle.
   async function handleExport(format: "excel" | "pdf") {
     const { buildExportRows, exportToExcel, exportToPdf } = await import("@/lib/export-utils");
-    const rows = buildExportRows(categories, tasks, statuses);
+    const rows = buildExportRows(categories, subProjects, tasks, statuses);
     if (format === "excel") exportToExcel(projectName, rows);
     else exportToPdf(projectName, rows, { generatedBy, organizationName });
   }

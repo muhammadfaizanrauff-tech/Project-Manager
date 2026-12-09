@@ -29,7 +29,7 @@ async function findSubProjectByName(
 ) {
   const { data } = await supabase
     .from("sub_projects")
-    .select("id, project_id, name, position")
+    .select("id, project_id, name, position, color")
     .eq("project_id", projectId)
     .ilike("name", name.replace(/[%_\\]/g, "\\$&"))
     .order("position")
@@ -38,7 +38,7 @@ async function findSubProjectByName(
   return data;
 }
 
-export async function createSubProject(projectId: string, name: string) {
+export async function createSubProject(projectId: string, name: string, color: string) {
   const supabase = await client();
   const trimmed = name.trim();
   if (!trimmed) return { error: "Give the sub-assignment a name." };
@@ -53,8 +53,8 @@ export async function createSubProject(projectId: string, name: string) {
 
   const { data, error } = await supabase
     .from("sub_projects")
-    .insert({ project_id: projectId, name: trimmed, position: count ?? 0 })
-    .select("id, project_id, name, position")
+    .insert({ project_id: projectId, name: trimmed, position: count ?? 0, color })
+    .select("id, project_id, name, position, color")
     .single();
 
   if (error) {
@@ -97,7 +97,7 @@ export async function renameSubProject(
     .from("sub_projects")
     .update({ name: trimmed })
     .eq("id", subProjectId)
-    .select("id, project_id, name, position")
+    .select("id, project_id, name, position, color")
     .single();
 
   if (error) return { error: error.message };
@@ -109,6 +109,38 @@ export async function renameSubProject(
     entityType: "sub_project",
     entityId: subProjectId,
     entityName: trimmed,
+    projectId,
+  });
+
+  revalidatePath(`/projects/${projectId}`);
+  return { data };
+}
+
+/** Same permission level as rename — anyone with project access, not just
+ *  managers+ (sub_projects_update → can_access_project, unchanged). */
+export async function setSubProjectColor(
+  projectId: string,
+  subProjectId: string,
+  color: string,
+) {
+  const supabase = await client();
+
+  const { data, error } = await supabase
+    .from("sub_projects")
+    .update({ color })
+    .eq("id", subProjectId)
+    .select("id, project_id, name, position, color")
+    .single();
+
+  if (error) return { error: error.message };
+
+  const who = await actor();
+  void recordAudit({
+    actorId: who.id,
+    action: "sub_project.recolor",
+    entityType: "sub_project",
+    entityId: subProjectId,
+    entityName: data.name,
     projectId,
   });
 

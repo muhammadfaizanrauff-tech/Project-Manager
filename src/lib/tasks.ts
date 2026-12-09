@@ -44,6 +44,7 @@ export type SubProjectRecord = {
   project_id: string;
   name: string;
   position: number;
+  color: string | null;
 };
 
 export type CommentRecord = {
@@ -78,7 +79,7 @@ export async function getProjectWorkspaceData(
       .order("position", { ascending: true }),
     supabase
       .from("sub_projects")
-      .select("id, project_id, name, position")
+      .select("id, project_id, name, position, color")
       .eq("project_id", projectId)
       .order("position", { ascending: true }),
     supabase

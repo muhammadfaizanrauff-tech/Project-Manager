@@ -204,6 +204,7 @@ export function ProjectWorkspace({
               projectId={projectId}
               projectName={projectName}
               categories={categories}
+              subProjects={subProjects}
               tasks={tasks}
               statuses={statuses}
               generatedBy={currentUserName}

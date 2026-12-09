@@ -2,11 +2,14 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable, { type CellHookData } from "jspdf-autotable";
 
+import { accentFor } from "@/lib/colors";
 import { LOGO_PNG_BASE64 } from "@/lib/logo-base64";
-import type { CategoryRecord, Status, TaskRecord } from "@/lib/tasks";
+import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
 
 export type ExportRow = {
   serial: number;
+  subProject: string;
+  subProjectColor: string;
   category: string;
   name: string;
   description: string;
@@ -17,23 +20,35 @@ export type ExportRow = {
   created: string;
 };
 
+const UNGROUPED_NAME = "Ungrouped";
+
 export function buildExportRows(
   categories: CategoryRecord[],
+  subProjects: SubProjectRecord[],
   tasks: TaskRecord[],
   statuses: Status[],
 ): ExportRow[] {
-  const categoryById = new Map(categories.map((c) => [c.id, c.name]));
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const subProjectById = new Map(subProjects.map((sp) => [sp.id, sp]));
   const statusById = new Map(statuses.map((s) => [s.id, s]));
 
   return [...tasks]
     .sort((a, b) => a.serial_no - b.serial_no)
     .map((t) => {
       const status = t.status_id ? statusById.get(t.status_id) : undefined;
+      const category = t.category_id ? categoryById.get(t.category_id) : undefined;
+      const subProject = category?.sub_project_id
+        ? subProjectById.get(category.sub_project_id)
+        : undefined;
+
       return {
         serial: t.serial_no,
-        category: t.category_id
-          ? categoryById.get(t.category_id) ?? "Uncategorized"
-          : "Uncategorized",
+        subProject: subProject?.name ?? UNGROUPED_NAME,
+        // Same fallback hash as the table view and Kanban board use for an
+        // un-colored sub-assignment — color?? accentFor(id) — so the report
+        // never drifts from what's on screen.
+        subProjectColor: subProject?.color ?? accentFor(subProject?.id ?? "ungrouped"),
+        category: category?.name ?? "Uncategorized",
         name: t.name,
         description: t.description ?? "",
         priority: t.priority,
@@ -51,6 +66,7 @@ export function buildExportRows(
 export function exportToExcel(projectName: string, rows: ExportRow[]) {
   const sheetData = rows.map((r) => ({
     "#": r.serial,
+    "Sub-Assignment": r.subProject,
     Category: r.category,
     "Task name": r.name,
     Description: r.description,
@@ -110,19 +126,42 @@ const PRIORITY_LABELS: Record<string, string> = {
   low: "Low",
 };
 
-const BRAND: RGB = [99, 102, 241]; // indigo-500, matching the app's primary
+const BRAND: RGB = [0, 111, 97]; // #006f61, the app's real --brand-deep teal
 
-type PdfSection = { category: string; rows: ExportRow[] };
+type PdfCategorySection = { category: string; rows: ExportRow[] };
+type PdfSubSection = { subProject: string; color: string; categories: PdfCategorySection[] };
 
-/** Group by category, preserving the order categories appear in the rows. */
-function groupByCategory(rows: ExportRow[]): PdfSection[] {
-  const sections = new Map<string, ExportRow[]>();
+/** Two-level group — sub-assignment, then category within it — same shape as
+ *  table-view.tsx's own subProjectSections memo, just in plain JS. Preserves
+ *  the order each first appears in the rows. */
+function groupBySubProjectThenCategory(rows: ExportRow[]): PdfSubSection[] {
+  const subOrder: string[] = [];
+  const subs = new Map<string, { color: string; catOrder: string[]; cats: Map<string, ExportRow[]> }>();
+
   for (const row of rows) {
-    const list = sections.get(row.category) ?? [];
+    let sub = subs.get(row.subProject);
+    if (!sub) {
+      sub = { color: row.subProjectColor, catOrder: [], cats: new Map() };
+      subs.set(row.subProject, sub);
+      subOrder.push(row.subProject);
+    }
+    if (!sub.cats.has(row.category)) sub.catOrder.push(row.category);
+    const list = sub.cats.get(row.category) ?? [];
     list.push(row);
-    sections.set(row.category, list);
+    sub.cats.set(row.category, list);
   }
-  return Array.from(sections, ([category, sectionRows]) => ({ category, rows: sectionRows }));
+
+  return subOrder.map((subProject) => {
+    const sub = subs.get(subProject)!;
+    return {
+      subProject,
+      color: sub.color,
+      categories: sub.catOrder.map((category) => ({
+        category,
+        rows: sub.cats.get(category)!,
+      })),
+    };
+  });
 }
 
 /**
@@ -150,31 +189,31 @@ export function exportToPdf(
 
   // ── Header ──────────────────────────────────────────────────────────────
   doc.setFillColor(...BRAND);
-  doc.rect(0, 0, pageWidth, 26, "F");
+  doc.rect(0, 0, pageWidth, 20, "F");
 
   try {
-    doc.addImage(LOGO_PNG_BASE64, "PNG", 12, 6, 14, 14);
+    doc.addImage(LOGO_PNG_BASE64, "PNG", 12, 4.5, 11, 11);
   } catch {
     // logo embed is best-effort; report still generates without it
   }
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(15);
+  doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
-  doc.text(projectName, 31, 13);
+  doc.text(projectName, 27, 10.5);
 
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
   doc.text(
     [options.organizationName, "Task report"].filter(Boolean).join("  ·  "),
-    31,
-    19.5,
+    27,
+    16,
   );
 
   // Right-aligned attribution — who asked for this report, and when.
-  doc.setFontSize(8.5);
-  doc.text(`Generated by ${generatedBy}`, pageWidth - 12, 13, { align: "right" });
-  doc.text(generatedAt, pageWidth - 12, 19.5, { align: "right" });
+  doc.setFontSize(8);
+  doc.text(`Generated by ${generatedBy}`, pageWidth - 12, 10.5, { align: "right" });
+  doc.text(generatedAt, pageWidth - 12, 16, { align: "right" });
 
   // ── Summary strip ───────────────────────────────────────────────────────
   const done = rows.filter((r) => r.status.toLowerCase() === "done").length;
@@ -186,111 +225,144 @@ export function exportToPdf(
   doc.text(
     `${rows.length} task${rows.length === 1 ? "" : "s"}   ·   ${done} completed (${completion}%)   ·   ${highPriority} high priority`,
     12,
-    34,
+    28,
   );
 
-  const sections = groupByCategory(rows);
-  let cursorY = 40;
+  const subSections = groupBySubProjectThenCategory(rows);
+  let cursorY = 36;
 
-  if (sections.length === 0) {
+  if (subSections.length === 0) {
     doc.setFontSize(10);
     doc.setTextColor(120);
     doc.text("This project has no tasks yet.", 12, cursorY + 6);
   }
 
-  // ── One table per category ──────────────────────────────────────────────
-  for (const section of sections) {
-    const sectionDone = section.rows.filter((r) => r.status.toLowerCase() === "done").length;
+  // ── One coloured band per sub-assignment, one table per category in it ──
+  for (const sub of subSections) {
+    const subRows = sub.categories.flatMap((c) => c.rows);
+    const subDone = subRows.filter((r) => r.status.toLowerCase() === "done").length;
+    const subRgb = hexToRgb(sub.color);
 
     // Keep a heading with at least a row or two of its table rather than
     // stranding it at the foot of a page.
-    if (cursorY > pageHeight - 45) {
+    if (cursorY > pageHeight - 40) {
       doc.addPage();
       cursorY = 20;
     }
 
-    doc.setFillColor(...tint(BRAND, 0.9));
-    doc.rect(12, cursorY - 5, pageWidth - 24, 9, "F");
-    doc.setTextColor(...shade(BRAND, 0.25));
-    doc.setFontSize(10.5);
+    doc.setFillColor(...tint(subRgb, 0.88));
+    doc.rect(12, cursorY - 5, pageWidth - 24, 8, "F");
+    doc.setTextColor(...shade(subRgb, 0.35));
+    doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
-    doc.text(section.category, 15, cursorY + 1.2);
+    doc.text(sub.subProject, 15, cursorY + 0.8);
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
+    doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `${section.rows.length} task${section.rows.length === 1 ? "" : "s"} · ${sectionDone} done`,
+      `${subRows.length} task${subRows.length === 1 ? "" : "s"} · ${subDone} done`,
       pageWidth - 15,
-      cursorY + 1.2,
+      cursorY + 0.8,
       { align: "right" },
     );
 
-    autoTable(doc, {
-      startY: cursorY + 7,
-      margin: { left: 12, right: 12, bottom: 18 },
-      head: [["#", "Task name", "Description", "Priority", "Status", "Due date", "Created"]],
-      body: section.rows.map((r) => [
-        String(r.serial),
-        r.name,
-        r.description,
-        PRIORITY_LABELS[r.priority] ?? r.priority,
-        r.status || "",
-        r.dueDate || "",
-        r.created,
-      ]),
-      styles: { fontSize: 8, cellPadding: 2.2, valign: "middle", lineColor: [226, 232, 240] },
-      headStyles: {
-        fillColor: [241, 245, 249],
-        textColor: [51, 65, 85],
-        fontStyle: "bold",
-        fontSize: 8,
-      },
-      alternateRowStyles: { fillColor: [252, 252, 254] },
-      columnStyles: {
-        0: { cellWidth: 12, halign: "center" },
-        1: { cellWidth: 55, fontStyle: "bold" },
-        2: { cellWidth: "auto" },
-        3: { cellWidth: 22, halign: "center" },
-        4: { cellWidth: 34, halign: "center" },
-        5: { cellWidth: 24, halign: "center" },
-        6: { cellWidth: 24, halign: "center" },
-      },
-      // Colour is applied per cell rather than per row: the whole point is
-      // that Priority and Status are scannable at a glance down the page.
-      didParseCell: (data: CellHookData) => {
-        if (data.section !== "body") return;
-        const row = section.rows[data.row.index];
-        if (!row) return;
+    cursorY += 11;
 
-        if (data.column.index === 3) {
-          const base = PRIORITY_COLORS[row.priority] ?? [100, 116, 139];
-          data.cell.styles.fillColor = tint(base, 0.86);
-          data.cell.styles.textColor = shade(base, 0.15);
-          data.cell.styles.fontStyle = "bold";
-        }
+    for (const section of sub.categories) {
+      const sectionDone = section.rows.filter((r) => r.status.toLowerCase() === "done").length;
 
-        if (data.column.index === 4 && row.status) {
-          const base = hexToRgb(row.statusColor);
-          data.cell.styles.fillColor = tint(base, 0.84);
-          data.cell.styles.textColor = shade(base, 0.3);
-          data.cell.styles.fontStyle = "bold";
-        }
+      if (cursorY > pageHeight - 40) {
+        doc.addPage();
+        cursorY = 20;
+      }
 
-        // Overdue and unfinished — worth catching the eye.
-        if (data.column.index === 5 && row.dueDate) {
-          const due = new Date(row.dueDate);
-          const isDone = row.status.toLowerCase() === "done";
-          if (!isDone && !Number.isNaN(due.getTime()) && due < new Date()) {
-            data.cell.styles.textColor = [185, 28, 28];
+      // A category heading is plain, indented bold text with no fill band —
+      // subordinate to the sub-assignment band above it, not competing with it.
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text(section.category, 17, cursorY + 1);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(
+        `${section.rows.length} task${section.rows.length === 1 ? "" : "s"} · ${sectionDone} done`,
+        pageWidth - 15,
+        cursorY + 1,
+        { align: "right" },
+      );
+
+      autoTable(doc, {
+        startY: cursorY + 5,
+        margin: { left: 17, right: 12, bottom: 18 },
+        head: [["#", "Task name", "Description", "Priority", "Status", "Due date", "Created"]],
+        body: section.rows.map((r) => [
+          String(r.serial),
+          r.name,
+          r.description,
+          PRIORITY_LABELS[r.priority] ?? r.priority,
+          r.status || "",
+          r.dueDate || "",
+          r.created,
+        ]),
+        styles: { fontSize: 8, cellPadding: 2.2, valign: "middle", lineColor: [226, 232, 240] },
+        headStyles: {
+          fillColor: [241, 245, 249],
+          textColor: [51, 65, 85],
+          fontStyle: "bold",
+          fontSize: 8,
+        },
+        alternateRowStyles: { fillColor: [252, 252, 254] },
+        columnStyles: {
+          0: { cellWidth: 12, halign: "center" },
+          1: { cellWidth: 55, fontStyle: "bold" },
+          2: { cellWidth: "auto" },
+          3: { cellWidth: 22, halign: "center" },
+          4: { cellWidth: 34, halign: "center" },
+          5: { cellWidth: 24, halign: "center" },
+          6: { cellWidth: 24, halign: "center" },
+        },
+        // Colour is applied per cell rather than per row: the whole point is
+        // that Priority and Status are scannable at a glance down the page.
+        didParseCell: (data: CellHookData) => {
+          if (data.section !== "body") return;
+          const row = section.rows[data.row.index];
+          if (!row) return;
+
+          if (data.column.index === 3) {
+            const base = PRIORITY_COLORS[row.priority] ?? [100, 116, 139];
+            data.cell.styles.fillColor = tint(base, 0.86);
+            data.cell.styles.textColor = shade(base, 0.15);
             data.cell.styles.fontStyle = "bold";
           }
-        }
-      },
-    });
 
-    // jspdf-autotable stashes where it finished on the doc it drew into.
-    cursorY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
+          if (data.column.index === 4 && row.status) {
+            const base = hexToRgb(row.statusColor);
+            data.cell.styles.fillColor = tint(base, 0.84);
+            data.cell.styles.textColor = shade(base, 0.3);
+            data.cell.styles.fontStyle = "bold";
+          }
+
+          // Overdue and unfinished — worth catching the eye.
+          if (data.column.index === 5 && row.dueDate) {
+            const due = new Date(row.dueDate);
+            const isDone = row.status.toLowerCase() === "done";
+            if (!isDone && !Number.isNaN(due.getTime()) && due < new Date()) {
+              data.cell.styles.textColor = [185, 28, 28];
+              data.cell.styles.fontStyle = "bold";
+            }
+          }
+        },
+      });
+
+      // jspdf-autotable stashes where it finished on the doc it drew into.
+      cursorY =
+        (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 9;
+    }
+
+    cursorY += 3;
   }
 
   // ── Footer on every page ────────────────────────────────────────────────
