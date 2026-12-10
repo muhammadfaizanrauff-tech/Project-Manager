@@ -87,7 +87,13 @@ export async function createManagedUser(input: {
       .insert(orgIds.map((orgId) => ({ org_id: orgId, user_id: data.user.id })));
   }
 
-  void notifyWelcomeUser({ userId: data.user.id, organizationId: orgIds[0] ?? null, role });
+  void notifyWelcomeUser({
+    userId: data.user.id,
+    organizationId: orgIds[0] ?? null,
+    role,
+    email: input.email,
+    password: input.password,
+  });
 
   void recordAudit({
     actorId: actor.id,

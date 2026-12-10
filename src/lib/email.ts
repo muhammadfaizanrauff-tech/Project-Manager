@@ -5,6 +5,7 @@ import { getTemplateForSend, renderTemplate, type EmailTemplateKey } from "@/lib
 import { DEFAULT_TIMEZONE, formatDueDate } from "@/lib/timezone";
 
 const FROM_ADDRESS = "Project Manager <notifications@updates.projectmanagercac.online>";
+const LOGIN_URL = "https://app.projectmanagercac.online/login";
 
 function getResend() {
   const apiKey = process.env.RESEND_API_KEY;
@@ -132,7 +133,7 @@ function layout(title: string, body: string, preheader: string, banner?: string)
 function preheaderFor(key: EmailTemplateKey, vars: Record<string, string>): string {
   switch (key) {
     case "welcome_user":
-      return `Your account under ${vars.organization_name ?? "Project Manager"} is ready.`;
+      return `Your sign-in details for ${vars.organization_name ?? "Project Manager"} are inside.`;
     case "welcome_organization":
       return `You're now part of ${vars.organization_name ?? "an organization"}.`;
     case "added_to_project":
@@ -376,6 +377,8 @@ export async function notifyWelcomeUser(params: {
   userId: string;
   organizationId: string | null;
   role: string;
+  email: string;
+  password: string;
 }) {
   const organizationName = params.organizationId ? await getOrganizationName(params.organizationId) : null;
   const name = await getUserName(params.userId);
@@ -386,6 +389,9 @@ export async function notifyWelcomeUser(params: {
       recipient_name: name ?? "there",
       organization_name: organizationName ?? "Project Manager",
       role: ROLE_LABELS[params.role] ?? params.role,
+      recipient_email: params.email,
+      recipient_password: params.password,
+      login_url: LOGIN_URL,
     },
     { organizationId: params.organizationId },
   );

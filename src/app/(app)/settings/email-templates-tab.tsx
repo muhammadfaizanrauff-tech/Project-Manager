@@ -22,6 +22,9 @@ import { updateEmailTemplate } from "./email-actions";
 
 const SAMPLE_VARS: Record<string, string> = {
   recipient_name: "Ayesha Khan",
+  recipient_email: "ayesha@example.com",
+  recipient_password: "••••••••",
+  login_url: "https://app.projectmanagercac.online/login",
   organization_name: "Genius Food Purchasing",
   role: "manager",
   project_name: "Warehouse Rollout",

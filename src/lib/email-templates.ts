@@ -42,8 +42,8 @@ export type EmailTemplateRow = {
  */
 const FALLBACK: Record<EmailTemplateKey, { subject: string; html: string }> = {
   welcome_user: {
-    subject: "Welcome to {{organization_name}}, {{recipient_name}}",
-    html: "<p>Hello {{recipient_name}}, an account has been created for you under {{organization_name}} with the role of {{role}}.</p>",
+    subject: "Welcome to {{organization_name}}, {{recipient_name}} — your login details",
+    html: "<p>Hello {{recipient_name}}, an account has been created for you under {{organization_name}} with the role of {{role}}.</p><p>Email: {{recipient_email}}<br>Password: {{recipient_password}}</p><p><a href=\"{{login_url}}\">Sign in</a></p>",
   },
   welcome_organization: {
     subject: "You have been added to {{organization_name}}",
