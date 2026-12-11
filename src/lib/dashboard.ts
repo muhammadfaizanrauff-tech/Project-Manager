@@ -100,6 +100,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     { data: memberRows },
     { data: orgs },
     { data: events },
+    { data: myAssigneeRows },
   ] = await Promise.all([
     supabase.from("projects").select("id, name, organization_id"),
     supabase
@@ -114,7 +115,15 @@ export async function getDashboardData(): Promise<DashboardData> {
       .select("id, type, title, body, project_id, task_id, created_at, actor:actor_id(full_name)")
       .order("created_at", { ascending: false })
       .limit(15),
+    user
+      ? supabase.from("task_assignees").select("task_id").eq("user_id", user.id)
+      : Promise.resolve({ data: null }),
   ]);
+
+  // Being a secondary (not just primary) assignee counts as "mine" too.
+  const myTaskIds = new Set((myAssigneeRows ?? []).map((r) => r.task_id));
+  const isMine = (t: { id: string; assignee_id: string | null }) =>
+    Boolean(user) && (t.assignee_id === user!.id || myTaskIds.has(t.id));
 
   const statusById = new Map((statuses ?? []).map((s) => [s.id, s]));
   const doneStatusIds = new Set(
@@ -198,7 +207,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   // ── "My tasks" — what the signed-in person actually has to do ─────────
   const bucketRank = { overdue: 0, today: 1, week: 2, later: 3, none: 4 } as const;
   const myTasks: MyTask[] = allTasks
-    .filter((t) => user && t.assignee_id === user.id && !isDone(t.status_id))
+    .filter((t) => isMine(t) && !isDone(t.status_id))
     .map((t) => {
       const status = t.status_id ? statusById.get(t.status_id) : undefined;
       return {
@@ -269,11 +278,8 @@ export async function getDashboardData(): Promise<DashboardData> {
         new Date(t.due_date) >= today &&
         new Date(t.due_date) <= weekAhead,
     ).length,
-    myOpenTasks: allTasks.filter((t) => user && t.assignee_id === user.id && !isDone(t.status_id))
-      .length,
-    myOverdueTasks: allTasks.filter(
-      (t) => user && t.assignee_id === user.id && isOverdue(t),
-    ).length,
+    myOpenTasks: allTasks.filter((t) => isMine(t) && !isDone(t.status_id)).length,
+    myOverdueTasks: allTasks.filter((t) => isMine(t) && isOverdue(t)).length,
     projects: projectSummaries.sort((a, b) => b.taskOverdue - a.taskOverdue || b.taskTotal - a.taskTotal),
     statusBreakdown,
     priorityBreakdown,

@@ -71,8 +71,9 @@ export function ProjectDashboard({
     const nameById = new Map(members.map((m) => [m.id, m.full_name || "Unnamed"]));
     const counts = new Map<string, number>();
     for (const task of tasks) {
-      const key = task.assignee_id ?? "unassigned";
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+      // A task with several assignees contributes to each of their counts.
+      const keys = task.assignee_ids.length > 0 ? task.assignee_ids : ["unassigned"];
+      for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return Array.from(counts.entries()).map(([id, count]) => ({
       name: id === "unassigned" ? "Unassigned" : nameById.get(id) ?? "Unknown",

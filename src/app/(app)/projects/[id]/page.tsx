@@ -76,6 +76,14 @@ export default async function ProjectDetailPage({
     ? await Promise.all([listAssignablePeopleWithOrgs(), listOrganizations()])
     : [[], []];
 
+  // Reaching beyond the project's current roster to assign a sub-assignment,
+  // category, or task is a manager+ power (it grants project access to
+  // whoever gets picked) — same filter ProjectPeopleFields already applies
+  // when staffing a project in the first place.
+  const orgPeople = isStaff
+    ? people.filter((p) => p.role === "admin" || p.org_ids.includes(project.organization_id ?? ""))
+    : undefined;
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6">
       <FadeIn>
@@ -183,6 +191,7 @@ export default async function ProjectDetailPage({
         initialTasks={workspace.tasks}
         statuses={workspace.statuses}
         members={workspace.members}
+        orgPeople={orgPeople}
         initialCommentCounts={workspace.commentCounts}
         initialLabels={workspace.labels}
         canDelete={isStaff}

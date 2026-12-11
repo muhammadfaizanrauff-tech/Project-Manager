@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { recordAudit } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
+import { ensureProjectAccess } from "@/lib/project-access";
 
 async function actor() {
   const supabase = await createClient();
@@ -29,7 +30,7 @@ async function findSubProjectByName(
 ) {
   const { data } = await supabase
     .from("sub_projects")
-    .select("id, project_id, name, position, color")
+    .select("id, project_id, name, position, color, assigned_to")
     .eq("project_id", projectId)
     .ilike("name", name.replace(/[%_\\]/g, "\\$&"))
     .order("position")
@@ -54,7 +55,7 @@ export async function createSubProject(projectId: string, name: string, color: s
   const { data, error } = await supabase
     .from("sub_projects")
     .insert({ project_id: projectId, name: trimmed, position: count ?? 0, color })
-    .select("id, project_id, name, position, color")
+    .select("id, project_id, name, position, color, assigned_to")
     .single();
 
   if (error) {
@@ -97,7 +98,7 @@ export async function renameSubProject(
     .from("sub_projects")
     .update({ name: trimmed })
     .eq("id", subProjectId)
-    .select("id, project_id, name, position, color")
+    .select("id, project_id, name, position, color, assigned_to")
     .single();
 
   if (error) return { error: error.message };
@@ -129,7 +130,7 @@ export async function setSubProjectColor(
     .from("sub_projects")
     .update({ color })
     .eq("id", subProjectId)
-    .select("id, project_id, name, position, color")
+    .select("id, project_id, name, position, color, assigned_to")
     .single();
 
   if (error) return { error: error.message };
@@ -138,6 +139,42 @@ export async function setSubProjectColor(
   void recordAudit({
     actorId: who.id,
     action: "sub_project.recolor",
+    entityType: "sub_project",
+    entityId: subProjectId,
+    entityName: data.name,
+    projectId,
+  });
+
+  revalidatePath(`/projects/${projectId}`);
+  return { data };
+}
+
+/** Assigning grants access — the picked person may not be on the project
+ *  yet, and "assigned" should mean they can actually open it. The picker
+ *  itself is only shown to managers+ (see page.tsx's orgPeople), so this
+ *  isn't reachable with an arbitrary org member unless the actor is
+ *  trusted to add one. */
+export async function setSubProjectAssignee(
+  projectId: string,
+  subProjectId: string,
+  userId: string | null,
+) {
+  const supabase = await client();
+  if (userId) await ensureProjectAccess(projectId, userId);
+
+  const { data, error } = await supabase
+    .from("sub_projects")
+    .update({ assigned_to: userId })
+    .eq("id", subProjectId)
+    .select("id, project_id, name, position, color, assigned_to")
+    .single();
+
+  if (error) return { error: error.message };
+
+  const who = await actor();
+  void recordAudit({
+    actorId: who.id,
+    action: "sub_project.assign",
     entityType: "sub_project",
     entityId: subProjectId,
     entityName: data.name,
@@ -205,7 +242,7 @@ export async function moveCategory(
     .from("categories")
     .update({ sub_project_id: placement.subProjectId, position: placement.position })
     .eq("id", categoryId)
-    .select("id, project_id, sub_project_id, name, position")
+    .select("id, project_id, sub_project_id, name, position, assigned_to")
     .single();
 
   if (error) return { error: error.message };

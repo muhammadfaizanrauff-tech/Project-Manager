@@ -23,10 +23,12 @@ export type AuditAction =
   | "time.log"
   | "category.create"
   | "category.rename"
+  | "category.assign"
   | "category.delete"
   | "sub_project.create"
   | "sub_project.rename"
   | "sub_project.recolor"
+  | "sub_project.assign"
   | "sub_project.delete"
   | "project.create"
   | "project.update"
@@ -83,10 +85,12 @@ export const AUDIT_LABELS: Record<string, string> = {
   "time.log": "Logged time",
   "category.create": "Created a category",
   "category.rename": "Renamed a category",
+  "category.assign": "Assigned a category",
   "category.delete": "Deleted a category",
   "sub_project.create": "Created a sub-assignment",
   "sub_project.rename": "Renamed a sub-assignment",
   "sub_project.recolor": "Changed a sub-assignment's color",
+  "sub_project.assign": "Assigned a sub-assignment",
   "sub_project.delete": "Deleted a sub-assignment",
   "project.create": "Created an assignment",
   "project.update": "Edited an assignment",

@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MultiSelect, type MultiSelectOption } from "@/components/multi-select";
+import type { AssignablePerson } from "@/lib/projects";
 import {
   Select,
   SelectContent,
@@ -27,7 +29,7 @@ import { HelpTip } from "@/components/help-tip";
 import { PrioritySelect, StatusSelect } from "@/components/task-chips";
 import type { DependencyRef, Subtask, TimeLog, Label as LabelRow } from "@/lib/task-extras";
 import type { CommentRecord, Status, TaskRecord } from "@/lib/tasks";
-import { addComment, deleteComment, updateTask } from "./task-actions";
+import { addComment, deleteComment, setTaskAssignees, updateTask } from "./task-actions";
 import { setRecurrence } from "./task-extras-actions";
 import { getTaskExtras } from "./extras-fetch-actions";
 import { TaskChecklist } from "./task-sheet-checklist";
@@ -57,6 +59,7 @@ export function TaskSheet({
   task,
   statuses,
   members,
+  orgPeople,
   allTasks,
   projectLabels,
   canDelete,
@@ -68,6 +71,10 @@ export function TaskSheet({
   task: TaskRecord | null;
   statuses: Status[];
   members: { id: string; full_name: string | null; role: string }[];
+  /** Everyone in the project's organization, offered only to managers+ —
+   *  lets them reach beyond today's roster. A plain member gets `members`
+   *  only, matching today's picker exactly. */
+  orgPeople?: AssignablePerson[];
   allTasks: TaskRecord[];
   projectLabels: LabelRow[];
   canDelete: boolean;
@@ -102,6 +109,11 @@ export function TaskSheet({
   }, [task?.id]);
 
   if (!task) return null;
+
+  const assigneeOptions: MultiSelectOption[] = (orgPeople ?? members).map((p) => ({
+    value: p.id,
+    label: p.full_name || "Unnamed",
+  }));
 
   function save(patch: Parameters<typeof updateTask>[2]) {
     if (!task) return;
@@ -246,22 +258,18 @@ export function TaskSheet({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label>Assignee</Label>
-                <Select
-                  value={task.assignee_id ?? undefined}
-                  onValueChange={(v) => save({ assignee_id: v })}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Unassigned" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {members.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.full_name || "Unnamed"}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Assignees</Label>
+                <MultiSelect
+                  options={assigneeOptions}
+                  selected={task.assignee_ids}
+                  onChange={(ids) => {
+                    onTaskChange(task.id, { assignee_ids: ids } as Partial<TaskRecord>);
+                    startTransition(() => {
+                      setTaskAssignees(task.project_id, task.id, ids);
+                    });
+                  }}
+                  placeholder="Unassigned"
+                />
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -303,9 +311,9 @@ export function TaskSheet({
                 <Label className="flex items-center gap-1.5">
                   Comments
                   <HelpTip topic="notifications">
-                    Posting a comment notifies the task&apos;s assignee, whoever created it, and
-                    the project&apos;s managers. Clicking that notification brings them straight
-                    back to this task.
+                    Posting a comment notifies the task&apos;s assignee(s), whoever created it,
+                    and the project&apos;s managers. Clicking that notification brings them
+                    straight back to this task.
                   </HelpTip>
                 </Label>
                 <div className="flex flex-col gap-3">

@@ -21,6 +21,11 @@ export type TaskRecord = {
   due_date: string | null;
   due_time: string | null;
   assignee_id: string | null;
+  /** Every assignee, including the primary one (schema-v23.sql). assignee_id
+   *  stays in sync as this list's first entry — every single-assignee code
+   *  path (dashboard workload, recurrence, due reminders) keeps reading it
+   *  unchanged; this is the full, multi-person source of truth. */
+  assignee_ids: string[];
   position: number;
   created_by: string | null;
   created_at: string;
@@ -37,6 +42,7 @@ export type CategoryRecord = {
   sub_project_id: string | null;
   name: string;
   position: number;
+  assigned_to: string | null;
 };
 
 export type SubProjectRecord = {
@@ -45,6 +51,7 @@ export type SubProjectRecord = {
   name: string;
   position: number;
   color: string | null;
+  assigned_to: string | null;
 };
 
 export type CommentRecord = {
@@ -74,12 +81,12 @@ export async function getProjectWorkspaceData(
   const [categoriesRes, subProjectsRes, tasksRes, statusesRes, membersRes, labelsRes, admins] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, project_id, sub_project_id, name, position")
+      .select("id, project_id, sub_project_id, name, position, assigned_to")
       .eq("project_id", projectId)
       .order("position", { ascending: true }),
     supabase
       .from("sub_projects")
-      .select("id, project_id, name, position, color")
+      .select("id, project_id, name, position, color, assigned_to")
       .eq("project_id", projectId)
       .order("position", { ascending: true }),
     supabase
@@ -110,13 +117,17 @@ export async function getProjectWorkspaceData(
 
   const taskIds = (tasksRes.data ?? []).map((t) => t.id);
   const commentCounts: Record<string, number> = {};
+  const assigneeIdsByTask: Record<string, string[]> = {};
   if (taskIds.length > 0) {
-    const { data: commentRows } = await supabase
-      .from("comments")
-      .select("task_id")
-      .in("task_id", taskIds);
+    const [{ data: commentRows }, { data: assigneeRows }] = await Promise.all([
+      supabase.from("comments").select("task_id").in("task_id", taskIds),
+      supabase.from("task_assignees").select("task_id, user_id").in("task_id", taskIds),
+    ]);
     for (const row of commentRows ?? []) {
       commentCounts[row.task_id] = (commentCounts[row.task_id] ?? 0) + 1;
+    }
+    for (const row of assigneeRows ?? []) {
+      (assigneeIdsByTask[row.task_id] ??= []).push(row.user_id);
     }
   }
 
@@ -128,10 +139,15 @@ export async function getProjectWorkspaceData(
     if (!byId.has(admin.id)) byId.set(admin.id, admin);
   }
 
+  const tasks = (tasksRes.data ?? []).map((t) => ({
+    ...t,
+    assignee_ids: assigneeIdsByTask[t.id] ?? (t.assignee_id ? [t.assignee_id] : []),
+  }));
+
   return {
     categories: categoriesRes.data ?? [],
     subProjects: subProjectsRes.data ?? [],
-    tasks: tasksRes.data ?? [],
+    tasks,
     statuses: statusesRes.data ?? [],
     members: Array.from(byId.values()),
     commentCounts,

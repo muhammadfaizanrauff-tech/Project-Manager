@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createClient } from "@/lib/supabase/client";
 import { upsertById } from "@/lib/utils";
 import type { ImportBatch } from "@/lib/imports";
+import type { AssignablePerson } from "@/lib/projects";
 import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
 import { AddSubProjectButton } from "./add-sub-project-button";
 import { listComments } from "./comment-actions";
@@ -37,6 +38,7 @@ export function ProjectWorkspace({
   initialTasks,
   statuses,
   members,
+  orgPeople,
   initialCommentCounts,
   initialLabels,
   canDelete,
@@ -56,6 +58,11 @@ export function ProjectWorkspace({
   initialTasks: TaskRecord[];
   statuses: Status[];
   members: { id: string; full_name: string | null; role: string }[];
+  /** Everyone in the project's organization — only given to managers+, who
+   *  then get it instead of `members` in every assignee picker. A plain
+   *  member never receives this, so no picker on this page reaches beyond
+   *  the project's current roster for them. */
+  orgPeople?: AssignablePerson[];
   initialCommentCounts: Record<string, number>;
   initialLabels: { id: string; project_id: string; name: string; color: string }[];
   canDelete: boolean;
@@ -100,7 +107,17 @@ export function ProjectWorkspace({
             if (payload.eventType === "DELETE") {
               return prev.filter((t) => t.id !== (payload.old as TaskRecord).id);
             }
-            return upsertById(prev, payload.new as TaskRecord);
+            // The realtime row has no assignee_ids (task_assignees is a
+            // separate table) — carry over what's already known locally
+            // rather than wiping the multi-assignee list on every unrelated
+            // edit to the task.
+            const incoming = payload.new as TaskRecord;
+            const existing = prev.find((t) => t.id === incoming.id);
+            return upsertById(prev, {
+              ...incoming,
+              assignee_ids:
+                existing?.assignee_ids ?? (incoming.assignee_id ? [incoming.assignee_id] : []),
+            });
           });
         },
       )
@@ -246,6 +263,7 @@ export function ProjectWorkspace({
           tasks={tasks}
           statuses={statuses}
           members={members}
+          orgPeople={orgPeople}
           canDelete={canDelete}
           canReorderStructure={canReorderStructure}
           canSeeAllTasks={canSeeAllTasks}
@@ -283,6 +301,7 @@ export function ProjectWorkspace({
         task={selectedTask}
         statuses={statuses}
         members={members}
+        orgPeople={orgPeople}
         allTasks={tasks}
         projectLabels={labels}
         canDelete={canDelete}

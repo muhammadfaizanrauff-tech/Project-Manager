@@ -10,6 +10,7 @@ import {
 } from "@/lib/email";
 import { projectLeads, publishEvent } from "@/lib/notifications";
 import { queueDueReminders, queueTaskEditedDigest } from "@/lib/scheduled-emails";
+import { ensureProjectAccess } from "@/lib/project-access";
 
 const NOTIFY_STATUS_LABELS = new Set(["Feedback needed"]);
 
@@ -67,7 +68,7 @@ export async function createCategory(
       name: trimmed,
       position: count ?? 0,
     })
-    .select("id, project_id, sub_project_id, name, position")
+    .select("id, project_id, sub_project_id, name, position, assigned_to")
     .single();
 
   if (error) {
@@ -103,7 +104,7 @@ async function findCategoryByName(
 ) {
   const { data } = await supabase
     .from("categories")
-    .select("id, project_id, sub_project_id, name, position")
+    .select("id, project_id, sub_project_id, name, position, assigned_to")
     .eq("project_id", projectId)
     .ilike("name", name.replace(/[%_\\]/g, "\\$&"))
     .order("position")
@@ -133,7 +134,7 @@ export async function renameCategory(
     .from("categories")
     .update({ name: trimmed })
     .eq("id", categoryId)
-    .select("id, project_id, sub_project_id, name, position")
+    .select("id, project_id, sub_project_id, name, position, assigned_to")
     .single();
 
   if (error) return { error: error.message };
@@ -145,6 +146,39 @@ export async function renameCategory(
     entityType: "category",
     entityId: categoryId,
     entityName: trimmed,
+    projectId,
+  });
+
+  revalidatePath(`/projects/${projectId}`);
+  return { data };
+}
+
+/** Assigning grants access, same as setSubProjectAssignee — the picker that
+ *  reaches a person not already on the project is only shown to managers+. */
+export async function setCategoryAssignee(
+  projectId: string,
+  categoryId: string,
+  userId: string | null,
+) {
+  const supabase = await client();
+  if (userId) await ensureProjectAccess(projectId, userId);
+
+  const { data, error } = await supabase
+    .from("categories")
+    .update({ assigned_to: userId })
+    .eq("id", categoryId)
+    .select("id, project_id, sub_project_id, name, position, assigned_to")
+    .single();
+
+  if (error) return { error: error.message };
+
+  const who = await actor();
+  void recordAudit({
+    actorId: who.id,
+    action: "category.assign",
+    entityType: "category",
+    entityId: categoryId,
+    entityName: data.name,
     projectId,
   });
 
@@ -186,6 +220,10 @@ export type NewTaskDetails = Partial<{
   due_date: string | null;
   due_time: string | null;
   assignee_id: string | null;
+  /** Every assignee. When given, takes priority over assignee_id, and the
+   *  first entry becomes assignee_id — the single-assignee column stays in
+   *  sync automatically (see schema-v23.sql). */
+  assignee_ids: string[];
 }>;
 
 export async function createTask(
@@ -197,6 +235,9 @@ export async function createTask(
   const supabase = await client();
 
   const { data: user } = await supabase.auth.getUser();
+  const { assignee_ids, ...rest } = details;
+  const allAssignees = assignee_ids ?? (rest.assignee_id ? [rest.assignee_id] : []);
+  const primary = allAssignees[0] ?? null;
 
   let position = 0;
   if (categoryId) {
@@ -218,7 +259,8 @@ export async function createTask(
       name,
       created_by: user.user?.id,
       position,
-      ...details,
+      ...rest,
+      assignee_id: primary,
     })
     .select(
       "id, project_id, category_id, serial_no, name, description, priority, status_id, due_date, due_time, assignee_id, position, created_by, created_at, updated_at, estimate_minutes, recurrence, import_batch_id",
@@ -237,9 +279,15 @@ export async function createTask(
   });
 
   // Same fan-out an assignment through updateTask would produce — a task
-  // created straight onto someone's plate has to reach them too.
-  if (details.assignee_id) {
-    void notifyNewAssignment(projectId, data.id, name, details.assignee_id);
+  // created straight onto someone's plate has to reach everyone on it.
+  if (allAssignees.length > 0) {
+    await Promise.all(allAssignees.map((id) => ensureProjectAccess(projectId, id)));
+    await supabase
+      .from("task_assignees")
+      .insert(allAssignees.map((user_id) => ({ task_id: data.id, user_id })));
+    for (const id of allAssignees) {
+      void notifyNewAssignment(projectId, data.id, name, id);
+    }
   }
 
   if (details.due_date) {
@@ -247,7 +295,7 @@ export async function createTask(
   }
 
   revalidatePath(`/projects/${projectId}`);
-  return { data };
+  return { data: { ...data, assignee_ids: allAssignees } };
 }
 
 async function notifyNewAssignment(
@@ -321,6 +369,82 @@ export async function updateTask(
       void queueDueReminders(taskId);
     }
   }
+
+  return { ok: true };
+}
+
+/**
+ * Replaces a task's full assignee list. assignee_id (the "primary") stays
+ * whichever person ends up first, so every single-assignee code path —
+ * dashboard workload, recurrence, due reminders, the assignment email's
+ * variables — keeps working unchanged. Reuses handleTaskNotifications for
+ * the primary slot (it only fires when assignee_id actually changes);
+ * anyone else newly added gets their own assignment notice, same shape as
+ * createTask's fan-out.
+ */
+export async function setTaskAssignees(
+  projectId: string,
+  taskId: string,
+  userIds: string[],
+) {
+  const supabase = await client();
+
+  const { data: taskRow } = await supabase
+    .from("tasks")
+    .select("name, assignee_id, status_id")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (!taskRow) return { error: "Task not found." };
+
+  const { data: currentRows } = await supabase
+    .from("task_assignees")
+    .select("user_id")
+    .eq("task_id", taskId);
+  const current = new Set((currentRows ?? []).map((r) => r.user_id));
+  const next = new Set(userIds);
+
+  const added = userIds.filter((id) => !current.has(id));
+  const removed = Array.from(current).filter((id) => !next.has(id));
+
+  await Promise.all(added.map((id) => ensureProjectAccess(projectId, id)));
+
+  if (removed.length > 0) {
+    await supabase.from("task_assignees").delete().eq("task_id", taskId).in("user_id", removed);
+  }
+  if (added.length > 0) {
+    await supabase
+      .from("task_assignees")
+      .insert(added.map((user_id) => ({ task_id: taskId, user_id })));
+  }
+
+  const nextPrimary = userIds[0] ?? null;
+  const patch: TaskPatch = { assignee_id: nextPrimary };
+  const { error } = await supabase.from("tasks").update(patch).eq("id", taskId);
+  if (error) return { error: error.message };
+  revalidatePath(`/projects/${projectId}`);
+
+  const before = {
+    name: taskRow.name,
+    assignee_id: taskRow.assignee_id,
+    status_id: taskRow.status_id,
+  };
+  void handleTaskNotifications(projectId, taskId, before, patch);
+  void handleTaskEditedDigest(taskId, patch);
+
+  for (const id of added) {
+    if (id === nextPrimary) continue;
+    void notifyNewAssignment(projectId, taskId, taskRow.name, id);
+  }
+
+  const who = await actor();
+  void recordAudit({
+    actorId: who.id,
+    action: "task.assign",
+    entityType: "task",
+    entityId: taskId,
+    entityName: taskRow.name,
+    projectId,
+  });
 
   return { ok: true };
 }
@@ -502,24 +626,40 @@ async function handleRecurrence(
     .select("id", { count: "exact", head: true })
     .eq("category_id", before.category_id ?? "");
 
-  // The assignee and creator carry over. Beyond being what you'd expect of a
-  // repeating task, they're now what makes the next occurrence visible at all:
-  // since schema-v12 a task with neither is seen only by the project's
+  // The assignee(s) and creator carry over. Beyond being what you'd expect of
+  // a repeating task, they're now what makes the next occurrence visible at
+  // all: since schema-v12 a task with neither is seen only by the project's
   // managers, so an occurrence created without them would vanish from the very
   // person who has to do it.
-  await supabase.from("tasks").insert({
-    project_id: projectId,
-    category_id: before.category_id,
-    name: before.name,
-    description: before.description,
-    priority: before.priority,
-    due_date: nextDue.toISOString().slice(0, 10),
-    recurrence: before.recurrence,
-    recurrence_parent_id: taskId,
-    position: count ?? 0,
-    assignee_id: before.assignee_id,
-    created_by: before.created_by,
-  });
+  const { data: nextTask } = await supabase
+    .from("tasks")
+    .insert({
+      project_id: projectId,
+      category_id: before.category_id,
+      name: before.name,
+      description: before.description,
+      priority: before.priority,
+      due_date: nextDue.toISOString().slice(0, 10),
+      recurrence: before.recurrence,
+      recurrence_parent_id: taskId,
+      position: count ?? 0,
+      assignee_id: before.assignee_id,
+      created_by: before.created_by,
+    })
+    .select("id")
+    .single();
+
+  if (nextTask) {
+    const { data: assigneeRows } = await supabase
+      .from("task_assignees")
+      .select("user_id")
+      .eq("task_id", taskId);
+    if (assigneeRows && assigneeRows.length > 0) {
+      await supabase
+        .from("task_assignees")
+        .insert(assigneeRows.map((r) => ({ task_id: nextTask.id, user_id: r.user_id })));
+    }
+  }
 
   revalidatePath(`/projects/${projectId}`);
 }
@@ -577,13 +717,14 @@ async function notifyAboutComment(
   actorId: string | undefined,
 ) {
   const supabase = await client();
-  const [{ data: task }, { data: project }, leads] = await Promise.all([
+  const [{ data: task }, { data: project }, { data: assigneeRows }, leads] = await Promise.all([
     supabase
       .from("tasks")
       .select("name, assignee_id, created_by")
       .eq("id", taskId)
       .maybeSingle(),
     supabase.from("projects").select("name").eq("id", projectId).maybeSingle(),
+    supabase.from("task_assignees").select("user_id").eq("task_id", taskId),
     projectLeads(projectId),
   ]);
   if (!task) return;
@@ -598,7 +739,12 @@ async function notifyAboutComment(
     type: "comment",
     title: `${who.name ?? "Someone"} commented on "${task.name}"`,
     body: preview,
-    recipientIds: [task.assignee_id, task.created_by, ...leads],
+    recipientIds: [
+      task.assignee_id,
+      ...(assigneeRows ?? []).map((r) => r.user_id),
+      task.created_by,
+      ...leads,
+    ],
   });
 
   await recordAudit({

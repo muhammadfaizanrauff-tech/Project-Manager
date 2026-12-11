@@ -40,6 +40,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CategoryDonut } from "@/components/category-donut";
 import { PrioritySelect, StatusSelect } from "@/components/task-chips";
 import { accentFor } from "@/lib/colors";
@@ -58,6 +65,7 @@ import {
   deleteCategory,
   deleteTask,
   renameCategory,
+  setCategoryAssignee,
   updateTask,
 } from "./task-actions";
 import {
@@ -65,9 +73,11 @@ import {
   moveCategory,
   renameSubProject,
   reorderSubProjects,
+  setSubProjectAssignee,
   setSubProjectColor,
 } from "./sub-project-actions";
 import { NewTaskDialog } from "./new-task-dialog";
+import type { AssignablePerson } from "@/lib/projects";
 import { ALL_COLUMNS, TableToolbar, type ColumnKey, type TaskFilters } from "./table-toolbar";
 
 const UNCATEGORIZED = { id: "__none__", name: "Uncategorized" };
@@ -385,6 +395,45 @@ function SortableItem({
   );
 }
 
+const UNASSIGNED_OPTION = "__unassigned__";
+
+/** Shared by SubProjectSection and the category header below — a single-
+ *  person assignee picker, shown only when `people` is given (managers+;
+ *  see TableView's `orgPeople`, undefined for a plain member). Picking
+ *  someone grants them project access, so this is deliberately not offered
+ *  to a viewer who can't do that. */
+function AssigneePicker({
+  people,
+  value,
+  onChange,
+  label,
+}: {
+  people: AssignablePerson[] | undefined;
+  value: string | null;
+  onChange: (userId: string | null) => void;
+  label: string;
+}) {
+  if (!people) return null;
+  return (
+    <Select
+      value={value ?? UNASSIGNED_OPTION}
+      onValueChange={(v) => onChange(v === UNASSIGNED_OPTION ? null : v)}
+    >
+      <SelectTrigger className="h-7 w-auto gap-1 border-none bg-transparent px-1.5 text-xs shadow-none" aria-label={label}>
+        <SelectValue placeholder="Unassigned" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={UNASSIGNED_OPTION}>Unassigned</SelectItem>
+        {people.map((p) => (
+          <SelectItem key={p.id} value={p.id}>
+            {p.full_name || "Unnamed"}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 /** One sub-project's outer collapsible section — the level above a category
  *  card. Same visual language, one level up: its own chevron, rename, delete
  *  (gated by `canDelete`, same gate categories already use) and an "Add
@@ -394,6 +443,8 @@ function SubProjectSection({
   projectId,
   subProject,
   color,
+  assignedTo,
+  assignablePeople,
   isCollapsed,
   isRenaming,
   renameValue,
@@ -409,12 +460,15 @@ function SubProjectSection({
   onRenameCancel,
   onDelete,
   onColorChange,
+  onAssigneeChange,
   onCategoryCreated,
   children,
 }: {
   projectId: string;
   subProject: { id: string; name: string };
   color: string | null;
+  assignedTo: string | null;
+  assignablePeople: AssignablePerson[] | undefined;
   isCollapsed: boolean;
   isRenaming: boolean;
   renameValue: string;
@@ -430,6 +484,7 @@ function SubProjectSection({
   onRenameCancel: () => void;
   onDelete: () => void;
   onColorChange: (color: string) => void;
+  onAssigneeChange: (userId: string | null) => void;
   onCategoryCreated: (category: CategoryRecord) => void;
   children: React.ReactNode;
 }) {
@@ -532,6 +587,14 @@ function SubProjectSection({
               />
             )}
             {!readOnly && (
+              <AssigneePicker
+                people={assignablePeople}
+                value={assignedTo}
+                onChange={onAssigneeChange}
+                label={`Assign ${subProject.name}`}
+              />
+            )}
+            {!readOnly && (
               <button
                 onClick={onStartRename}
                 className="text-muted-foreground hover:text-primary"
@@ -571,6 +634,7 @@ export function TableView({
   tasks,
   statuses,
   members,
+  orgPeople,
   canDelete,
   canReorderStructure,
   canSeeAllTasks,
@@ -590,6 +654,9 @@ export function TableView({
   statuses: Status[];
   /** Who a new task can be assigned to from the Add task dialog. */
   members: { id: string; full_name: string | null; role: string }[];
+  /** Everyone in the project's organization — passed only for managers+, who
+   *  get this instead of `members` in every assignee picker on this page. */
+  orgPeople?: AssignablePerson[];
   canDelete: boolean;
   /** Manager, sub_admin or admin — the only ones who may drag-reorder
    *  categories/sub-projects. Everyone else still sees and uses them. */
@@ -845,6 +912,15 @@ export function TableView({
     });
   }
 
+  function handleSubProjectAssigneeChange(subProjectId: string, userId: string | null) {
+    onSubProjectsChange((prev) =>
+      prev.map((sp) => (sp.id === subProjectId ? { ...sp, assigned_to: userId } : sp)),
+    );
+    startTransition(() => {
+      setSubProjectAssignee(projectId, subProjectId, userId);
+    });
+  }
+
   function handleDeleteSubProject(subProjectId: string) {
     onSubProjectsChange((prev) => prev.filter((sp) => sp.id !== subProjectId));
     onCategoriesChange((prev) =>
@@ -972,6 +1048,15 @@ export function TableView({
       }
       setRenamingId(null);
       setRenameError(null);
+    });
+  }
+
+  function handleCategoryAssigneeChange(categoryId: string, userId: string | null) {
+    onCategoriesChange((prev) =>
+      prev.map((c) => (c.id === categoryId ? { ...c, assigned_to: userId } : c)),
+    );
+    startTransition(() => {
+      setCategoryAssignee(projectId, categoryId, userId);
     });
   }
 
@@ -1201,6 +1286,14 @@ export function TableView({
                     <span className="hidden sm:inline">Add task</span>
                   </Button>
                   {category.id !== UNCATEGORIZED.id && (
+                    <AssigneePicker
+                      people={orgPeople}
+                      value={category.assigned_to}
+                      onChange={(userId) => handleCategoryAssigneeChange(category.id, userId)}
+                      label={`Assign ${category.name}`}
+                    />
+                  )}
+                  {category.id !== UNCATEGORIZED.id && (
                     <button
                       onClick={() => startRename(category)}
                       className="text-muted-foreground hover:text-primary"
@@ -1429,6 +1522,8 @@ export function TableView({
                 projectId={projectId}
                 subProject={section.subProject}
                 color={section.subProject.color}
+                assignedTo={section.subProject.assigned_to}
+                assignablePeople={orgPeople}
                 isCollapsed={!expandedSubProjects.has(section.subProject.id)}
                 isRenaming={subProjectRenamingId === section.subProject.id}
                 renameValue={subProjectRenameValue}
@@ -1447,6 +1542,9 @@ export function TableView({
                 }}
                 onDelete={() => handleDeleteSubProject(section.subProject.id)}
                 onColorChange={(color) => handleSubProjectColorChange(section.subProject.id, color)}
+                onAssigneeChange={(userId) =>
+                  handleSubProjectAssigneeChange(section.subProject.id, userId)
+                }
                 onCategoryCreated={(category) =>
                   onCategoriesChange((prev) => upsertById(prev, category))
                 }
@@ -1472,6 +1570,8 @@ export function TableView({
               projectId={projectId}
               subProject={UNGROUPED_SUB_PROJECT}
               color={null}
+              assignedTo={null}
+              assignablePeople={undefined}
               isCollapsed={!expandedSubProjects.has(UNGROUPED_SUB_PROJECT.id)}
               isRenaming={false}
               renameValue=""
@@ -1487,6 +1587,7 @@ export function TableView({
               onRenameCancel={() => {}}
               onDelete={() => {}}
               onColorChange={() => {}}
+              onAssigneeChange={() => {}}
               onCategoryCreated={() => {}}
             >
               <SortableContext
@@ -1519,6 +1620,7 @@ export function TableView({
           categoryName={addTaskTo.name}
           statuses={statuses}
           members={members}
+          orgPeople={orgPeople}
           initialName={newTaskName[addTaskTo.id] ?? ""}
           open
           onOpenChange={(open) => {

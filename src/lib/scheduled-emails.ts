@@ -89,14 +89,23 @@ export async function queueDueReminders(taskId: string) {
   }
 }
 
-/** Who should hear about one task's edit or due reminder: the assignee and
+/** Who should hear about one task's edit or due reminder: every assignee and
  *  the project's managers. Admins get the daily digest instead, see
  *  sendAdminDigests below, so they are deliberately left out here. */
 async function taskRecipients(taskId: string, projectId: string): Promise<string[]> {
   const service = createServiceClient();
-  const { data: task } = await service.from("tasks").select("assignee_id").eq("id", taskId).maybeSingle();
-  const leads = await projectLeads(projectId);
-  return Array.from(new Set([task?.assignee_id, ...leads].filter((id): id is string => Boolean(id))));
+  const [{ data: task }, { data: assigneeRows }, leads] = await Promise.all([
+    service.from("tasks").select("assignee_id").eq("id", taskId).maybeSingle(),
+    service.from("task_assignees").select("user_id").eq("task_id", taskId),
+    projectLeads(projectId),
+  ]);
+  return Array.from(
+    new Set(
+      [task?.assignee_id, ...(assigneeRows ?? []).map((r) => r.user_id), ...leads].filter(
+        (id): id is string => Boolean(id),
+      ),
+    ),
+  );
 }
 
 /**

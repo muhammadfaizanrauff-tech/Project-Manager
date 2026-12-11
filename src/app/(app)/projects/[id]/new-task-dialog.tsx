@@ -22,11 +22,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { MultiSelect, type MultiSelectOption } from "@/components/multi-select";
 import { PriorityChip, StatusChip } from "@/components/task-chips";
 import type { Status, TaskRecord } from "@/lib/tasks";
+import type { AssignablePerson } from "@/lib/projects";
 import { createTask } from "./task-actions";
 
-const UNASSIGNED = "__unassigned__";
 const NO_STATUS = "__none__";
 
 /**
@@ -41,6 +42,7 @@ export function NewTaskDialog({
   categoryName,
   statuses,
   members,
+  orgPeople,
   initialName,
   open,
   onOpenChange,
@@ -52,6 +54,9 @@ export function NewTaskDialog({
   categoryName: string;
   statuses: Status[];
   members: { id: string; full_name: string | null; role: string }[];
+  /** Everyone in the project's organization, offered only to managers+ —
+   *  see TaskSheet for the same pattern. */
+  orgPeople?: AssignablePerson[];
   /** Whatever was already typed into the quick-add box, carried over. */
   initialName?: string;
   open: boolean;
@@ -64,9 +69,14 @@ export function NewTaskDialog({
   const [statusId, setStatusId] = useState<string>(NO_STATUS);
   const [dueDate, setDueDate] = useState("");
   const [dueTime, setDueTime] = useState("");
-  const [assigneeId, setAssigneeId] = useState<string>(UNASSIGNED);
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const assigneeOptions: MultiSelectOption[] = (orgPeople ?? members).map((p) => ({
+    value: p.id,
+    label: p.full_name || "Unnamed",
+  }));
 
   function reset() {
     setName("");
@@ -75,7 +85,7 @@ export function NewTaskDialog({
     setStatusId(NO_STATUS);
     setDueDate("");
     setDueTime("");
-    setAssigneeId(UNASSIGNED);
+    setAssigneeIds([]);
     setError(null);
   }
 
@@ -95,7 +105,7 @@ export function NewTaskDialog({
         status_id: statusId === NO_STATUS ? null : statusId,
         due_date: dueDate || null,
         due_time: dueDate ? dueTime : null,
-        assignee_id: assigneeId === UNASSIGNED ? null : assigneeId,
+        assignee_ids: assigneeIds,
       });
       if (result.error) {
         setError(result.error);
@@ -206,20 +216,13 @@ export function NewTaskDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label>Assignee</Label>
-              <Select value={assigneeId} onValueChange={(v) => v && setAssigneeId(v)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
-                  {members.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      {m.full_name || "Unnamed"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Assignees</Label>
+              <MultiSelect
+                options={assigneeOptions}
+                selected={assigneeIds}
+                onChange={setAssigneeIds}
+                placeholder="Unassigned"
+              />
             </div>
           </div>
 
