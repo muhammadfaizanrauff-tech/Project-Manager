@@ -29,6 +29,16 @@ import { AUDIT_LABELS, auditCategory, type AuditEntry } from "@/lib/audit-labels
 import { SettingsSection } from "./settings-section";
 import { fetchAuditForUser } from "./activity-actions";
 
+/** The filter's options and its own trigger label, from one place — Base UI
+ *  renders the raw value unless SelectValue is given children. */
+const CATEGORY_LABELS: Record<string, string> = {
+  all: "All activity",
+  create: "Things created",
+  update: "Things changed",
+  delete: "Things deleted",
+  admin: "Account & admin",
+};
+
 const CATEGORY_STYLES: Record<
   string,
   { icon: React.ComponentType<{ className?: string }>; className: string }
@@ -118,14 +128,19 @@ function EntryList({ entries }: { entries: AuditEntry[] }) {
         </div>
         <Select value={category} onValueChange={(v) => setCategory(v ?? "all")}>
           <SelectTrigger className="h-8 w-40 text-sm">
-            <SelectValue />
+            {/* Base UI's Value renders the raw value when it isn't given
+                children, so this would read "create" rather than
+                "Things created". */}
+            <SelectValue>
+              {(v) => CATEGORY_LABELS[v as string] ?? CATEGORY_LABELS.all}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All activity</SelectItem>
-            <SelectItem value="create">Things created</SelectItem>
-            <SelectItem value="update">Things changed</SelectItem>
-            <SelectItem value="delete">Things deleted</SelectItem>
-            <SelectItem value="admin">Account &amp; admin</SelectItem>
+            {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <span className="text-xs text-muted-foreground">
@@ -218,7 +233,14 @@ export function ActivityTab({
         isAdmin && people.length > 0 ? (
           <Select value={selectedUser} onValueChange={(v) => chooseUser(v ?? "me")}>
             <SelectTrigger className="h-8 w-56 text-sm">
-              <SelectValue />
+              {/* Keyed by user id, so without children this showed a uuid. */}
+              <SelectValue>
+                {(v) => {
+                  if (!v || v === "me") return "My activity";
+                  const person = people.find((p) => p.id === v);
+                  return person ? person.full_name || "Unnamed" : "My activity";
+                }}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="me">My activity</SelectItem>

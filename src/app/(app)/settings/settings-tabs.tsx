@@ -140,7 +140,13 @@ export function SettingsTabs({
       <div className="sm:hidden">
         <Select value={tab} onValueChange={(v) => v && setTab(String(v))}>
           <SelectTrigger className="w-full" aria-label="Settings section">
-            <SelectValue />
+            {/* Base UI renders the raw value without children, which here is
+                the tab's slug rather than its name. */}
+            <SelectValue>
+              {(v) =>
+                [...tabs, ...emailTabs].find((t) => t.value === v)?.label ?? String(v ?? "")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {[...tabs, ...emailTabs].map((t) => (

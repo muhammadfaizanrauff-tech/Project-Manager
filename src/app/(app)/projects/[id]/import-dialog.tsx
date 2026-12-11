@@ -327,7 +327,11 @@ export function ImportDialog({
                     onValueChange={(v) => setCategoryMode(v === "fixed" ? "fixed" : "column")}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue />
+                      <SelectValue>
+                        {(v) =>
+                          v === "fixed" ? "Put them all in one" : "Read from a column"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="column">Read from a column</SelectItem>

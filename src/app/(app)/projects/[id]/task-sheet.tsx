@@ -46,6 +46,13 @@ function initials(name: string | null) {
     .join("");
 }
 
+const RECURRENCE_LABELS: Record<string, string> = {
+  none: "Doesn't repeat",
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+};
+
 const emptyExtras = {
   subtasks: [] as Subtask[],
   labels: [] as LabelRow[],
@@ -291,7 +298,11 @@ export function TaskSheet({
                   }}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue />
+                    {/* Without children Base UI renders the raw value, so this
+                        read "none" rather than "Doesn't repeat". */}
+                    <SelectValue>
+                      {(v) => RECURRENCE_LABELS[v as string] ?? RECURRENCE_LABELS.none}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Doesn&apos;t repeat</SelectItem>

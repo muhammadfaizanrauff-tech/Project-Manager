@@ -49,6 +49,16 @@ import {
 
 export type OrgOption = { id: string; name: string };
 
+/** Base UI's SelectValue renders the raw value when it isn't given children,
+ *  so a role picker would read "sub_admin" while its own list said
+ *  "Sub-Admin". One map, used by every role select below. */
+const ROLE_OPTION_LABELS: Record<string, string> = {
+  admin: "Admin",
+  sub_admin: "Sub-Admin",
+  manager: "Manager",
+  member: "Member",
+};
+
 function RoleBadge({ role }: { role: string }) {
   const styles: Record<string, string> = {
     // DESIGN.md §3 permits semantic colours for category distinction, but the
@@ -160,7 +170,9 @@ function AddUserDialog({
               <Label>Role</Label>
               <Select value={newRole} onValueChange={(v) => setNewRole(v as typeof newRole)}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>
+                    {(v) => ROLE_OPTION_LABELS[v as string] ?? String(v ?? "")}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="sub_admin">Sub-Admin</SelectItem>
@@ -358,7 +370,9 @@ function EditUserDialog({
                 </Label>
                 <Select value={role} onValueChange={(v) => setRole((v ?? role) as typeof role)}>
                   <SelectTrigger className="w-full">
-                    <SelectValue />
+                    <SelectValue>
+                      {(v) => ROLE_OPTION_LABELS[v as string] ?? String(v ?? "")}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">Admin</SelectItem>
@@ -421,7 +435,9 @@ function EditUserDialog({
                 onValueChange={(v) => setRole((v ?? role) as typeof role)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>
+                    {(v) => ROLE_OPTION_LABELS[v as string] ?? String(v ?? "")}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="sub_admin">Sub-Admin</SelectItem>

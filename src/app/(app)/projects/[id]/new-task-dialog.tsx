@@ -165,7 +165,11 @@ export function NewTaskDialog({
                 onValueChange={(v) => v && setPriority(v as typeof priority)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  {/* Matches the chips in the list below rather than printing
+                      the raw "medium", which is what Base UI does by default. */}
+                  <SelectValue>
+                    {(v) => <PriorityChip priority={(v as typeof priority) ?? "medium"} />}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {(["high", "medium", "low"] as const).map((p) => (
@@ -181,7 +185,14 @@ export function NewTaskDialog({
               <Label>Status</Label>
               <Select value={statusId} onValueChange={(v) => v && setStatusId(v)}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  {/* Base UI's Value renders the raw value unless told
+                      otherwise, and a status is keyed by id. */}
+                  <SelectValue>
+                    {(v) => {
+                      const status = statuses.find((s) => s.id === v);
+                      return status ? <StatusChip status={status} /> : "No status";
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NO_STATUS}>No status</SelectItem>

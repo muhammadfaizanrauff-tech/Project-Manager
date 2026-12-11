@@ -420,7 +420,15 @@ function AssigneePicker({
       onValueChange={(v) => onChange(v === UNASSIGNED_OPTION ? null : v)}
     >
       <SelectTrigger className="h-7 w-auto gap-1 border-none bg-transparent px-1.5 text-xs shadow-none" aria-label={label}>
-        <SelectValue placeholder="Unassigned" />
+        {/* Base UI's Value renders the raw value when it isn't told
+            otherwise, which for an id-keyed select means a uuid on screen. */}
+        <SelectValue placeholder="Unassigned">
+          {(v) => {
+            const id = v as string | null;
+            if (!id || id === UNASSIGNED_OPTION) return "Unassigned";
+            return people.find((p) => p.id === id)?.full_name || "Unnamed";
+          }}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={UNASSIGNED_OPTION}>Unassigned</SelectItem>

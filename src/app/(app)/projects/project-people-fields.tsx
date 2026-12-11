@@ -118,7 +118,13 @@ export function ProjectPeopleFields({
         {canChooseOrganization && organizations.length > 1 ? (
           <Select value={orgId} onValueChange={(v) => setOrgId(v ?? "")}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choose an organization" />
+              {/* Base UI's Value renders the raw value unless told otherwise,
+                  which for an id-keyed select puts a uuid on screen. */}
+              <SelectValue placeholder="Choose an organization">
+                {(v) =>
+                  organizations.find((o) => o.id === v)?.name ?? "Choose an organization"
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {organizations.map((org) => (
@@ -155,7 +161,9 @@ export function ProjectPeopleFields({
           {eligibleFolders.length > 0 ? (
             <Select value={folderId} onValueChange={(v) => setFolderChoice(v ?? "")}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Choose a folder" />
+                <SelectValue placeholder="Choose a folder">
+                  {(v) => eligibleFolders.find((f) => f.id === v)?.name ?? "Choose a folder"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {eligibleFolders.map((folder) => (

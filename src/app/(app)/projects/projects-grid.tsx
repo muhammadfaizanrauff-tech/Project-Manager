@@ -687,7 +687,11 @@ function FolderRail({
             {organizations.length > 1 && (
               <Select value={orgId} onValueChange={(v) => setOrgId(v ?? "")}>
                 <SelectTrigger className="h-7 w-40 text-xs">
-                  <SelectValue placeholder="Organization" />
+                  {/* Base UI's Value renders the raw value unless told
+                      otherwise — a uuid, for an id-keyed select. */}
+                  <SelectValue placeholder="Organization">
+                    {(v) => organizations.find((o) => o.id === v)?.name ?? "Organization"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {organizations.map((org) => (
@@ -733,6 +737,15 @@ function FolderRail({
 type OrgOption = { id: string; name: string };
 type Scope = "all" | "starred" | "late";
 type Sort = "recent" | "name" | "progress" | "due";
+
+/** The sort box's own label — Base UI's SelectValue renders the raw value
+ *  ("recent") unless it's given children. */
+const SORT_LABELS: Record<Sort, string> = {
+  recent: "Starred, then newest",
+  name: "Name A to Z",
+  progress: "Least done first",
+  due: "Due soonest",
+};
 
 export function ProjectsGrid({
   projects,
@@ -917,7 +930,9 @@ export function ProjectsGrid({
 
         <Select value={sort} onValueChange={(v) => setSort((v as Sort) ?? "recent")}>
           <SelectTrigger className="h-8 w-44 text-sm">
-            <SelectValue />
+            <SelectValue>
+              {(v) => SORT_LABELS[v as Sort] ?? SORT_LABELS.recent}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="recent">Starred, then newest</SelectItem>

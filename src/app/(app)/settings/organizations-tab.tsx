@@ -187,7 +187,11 @@ function OrgFormDialog({
             </Label>
             <Select value={timezone} onValueChange={(v) => v && setTimezone(String(v))}>
               <SelectTrigger className="w-full">
-                <SelectValue />
+                <SelectValue>
+                  {(v) =>
+                    COMMON_TIMEZONES.find((tz) => tz.value === v)?.label ?? String(v ?? "")
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {COMMON_TIMEZONES.map((tz) => (
