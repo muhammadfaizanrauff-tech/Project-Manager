@@ -9,6 +9,7 @@ import { orgIdsForUser } from "@/lib/organizations";
 import { AVATAR_BUCKET, uploadPublicImage } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { deleteOrganization } from "./organization-actions";
 
 async function requireRole(...roles: Array<"admin" | "sub_admin" | "manager">) {
   const profile = await getCurrentProfile();
@@ -416,12 +417,26 @@ export async function approveDeleteRequest(requestId: string) {
 
   const { data: request, error: fetchError } = await supabase
     .from("delete_requests")
-    .select("task_id, project_id, kind")
+    .select("task_id, project_id, organization_id, kind")
     .eq("id", requestId)
     .single();
   if (fetchError || !request) return { error: "Delete request not found." };
 
-  if (request.kind === "project") {
+  if (request.kind === "organization") {
+    // Deleting an organization stays Admin-only (organizations_delete_admin,
+    // schema-v16.sql), and a Sub-Admin must not be able to resolve the very
+    // request they filed. Checked here rather than left to RLS because an
+    // RLS-blocked delete comes back with no error and no rows — the request
+    // would read "approved" while the organization was still there.
+    const actor = await getCurrentProfile();
+    if (actor?.role !== "admin") {
+      return { error: "Only the Admin can approve an organization deletion." };
+    }
+    if (!request.organization_id) return { error: "That request has no organization." };
+
+    const result = await deleteOrganization(request.organization_id);
+    if ("error" in result && result.error) return { error: result.error };
+  } else if (request.kind === "project") {
     // Cascades to the project's tasks, categories, members and remaining
     // delete requests via the schema's on delete cascade.
     const { error: deleteError } = await supabase
@@ -448,7 +463,7 @@ export async function approveDeleteRequest(requestId: string) {
   void recordAudit({
     actorId: admin?.id,
     action: "delete_request.resolve",
-    entityType: request.kind === "project" ? "project" : "task",
+    entityType: request.kind,
     entityId: requestId,
     projectId: request.project_id,
     meta: { outcome: "approved", kind: request.kind },
@@ -462,6 +477,20 @@ export async function rejectDeleteRequest(requestId: string) {
   const admin = await requireRole("admin", "sub_admin");
   const supabase = await createClient();
 
+  const { data: request } = await supabase
+    .from("delete_requests")
+    .select("kind")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  // Same reason approveDeleteRequest checks this: for an organization
+  // request RLS lets the update through for nobody but the Admin, and a
+  // blocked update returns no error, so a Sub-Admin would be told their
+  // rejection landed when the request was still sitting there.
+  if (request?.kind === "organization" && admin.role !== "admin") {
+    return { error: "Only the Admin can reject an organization deletion." };
+  }
+
   const { error } = await supabase
     .from("delete_requests")
     .update({ status: "rejected", resolved_at: new Date().toISOString() })
@@ -471,9 +500,9 @@ export async function rejectDeleteRequest(requestId: string) {
   void recordAudit({
     actorId: admin.id,
     action: "delete_request.resolve",
-    entityType: "task",
+    entityType: request?.kind ?? "task",
     entityId: requestId,
-    meta: { outcome: "rejected" },
+    meta: { outcome: "rejected", ...(request?.kind ? { kind: request.kind } : {}) },
   });
 
   revalidatePath("/settings");

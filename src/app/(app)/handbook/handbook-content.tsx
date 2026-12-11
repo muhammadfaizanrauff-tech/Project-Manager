@@ -205,11 +205,25 @@ function PermissionMatrix() {
     { what: "View / reset a password", admin: <Yes />, subAdmin: <No />, manager: <No />, member: <No /> },
     { what: "Add and edit tasks", admin: <Yes />, subAdmin: <Yes />, manager: <Yes />, member: <Yes /> },
     {
-      what: "Delete a task or assignment",
+      what: "Delete a task",
       admin: <Yes />,
       subAdmin: <Yes />,
       manager: <Yes />,
       member: <Some label="By request" />,
+    },
+    {
+      what: "Delete an assignment, sub-assignment or category",
+      admin: <Yes />,
+      subAdmin: <Yes />,
+      manager: <Some label="Assignment by request" />,
+      member: <No />,
+    },
+    {
+      what: "Delete an organization",
+      admin: <Yes />,
+      subAdmin: <Some label="By request" />,
+      manager: <No />,
+      member: <No />,
     },
     {
       what: "Import tasks from CSV / Excel",
@@ -378,8 +392,9 @@ const SECTIONS: Section[] = [
           You. There is normally one Admin. You see every organization, every assignment, every task
           and every person, whether or not you are assigned to anything. You are the only one who
           can create or delete an organization, view or reset a password, edit the workflow
-          statuses, and approve password requests. You are also the only one who can read another
-          person&apos;s activity log.
+          statuses, and approve password requests. A Sub-Admin can ask you to delete one of their
+          organizations, but only you can carry it out. You are also the only one who can read
+          another person&apos;s activity log.
         </P>
 
         <H>Sub-Admin</H>
@@ -388,10 +403,13 @@ const SECTIONS: Section[] = [
           reach. A Sub-Admin sees every assignment&apos;s locked card in their own organizations,
           can edit an organization&apos;s details and membership, create and manage user accounts
           up to and including promoting someone to a fellow Sub-Admin, resolve delete requests,
-          and read their organization&apos;s sent-email log. They can never touch an Admin or
-          another Sub-Admin&apos;s account, never cross into an organization they don&apos;t
-          belong to, and never create, delete, or move an assignment between organizations. Think
-          of it as the Admin&apos;s power, scoped to the companies you actually run.
+          and read their organization&apos;s sent-email log. Inside their organizations they are
+          the ones who delete things: an assignment, a sub-assignment, a category. They can never
+          touch an Admin or another Sub-Admin&apos;s account, never cross into an organization they
+          don&apos;t belong to, never create an organization or move an assignment between
+          organizations, and never delete an organization outright — for that they file a request
+          the Admin approves. Think of it as the Admin&apos;s power, scoped to the companies you
+          actually run.
         </P>
 
         <H>Manager</H>
@@ -400,9 +418,12 @@ const SECTIONS: Section[] = [
           <em>their own organizations</em> and nobody else&apos;s, one company&apos;s manager
           never learns another company&apos;s staff list. Every assignment in their organizations
           shows up as a card, but only the ones they&apos;ve been assigned to or created actually
-          open. Within their assignments they have full control: add and delete tasks and
-          categories, reorder or regroup them, staff the assignment, import data, delete the
-          assignment.
+          open. Within their assignments they run the work: add tasks and categories, delete
+          tasks, reorder or regroup categories and sub-assignments, staff the assignment, import
+          data. What they cannot do is dismantle the structure around that work — deleting an
+          assignment, a sub-assignment or a category is the Admin&apos;s and Sub-Admin&apos;s to
+          do. For the assignment itself the button becomes <strong>Request delete</strong>
+          instead.
         </P>
 
         <H>Member</H>
@@ -1235,16 +1256,20 @@ const SECTIONS: Section[] = [
     id: "requests",
     title: "Delete and password requests",
     icon: Trash2,
-    summary: "How members ask for something they can't do themselves.",
+    summary: "How anyone asks for something they can't delete themselves.",
     body: (
       <div className="flex flex-col gap-4">
         <H>Delete requests</H>
         <P>
-          Members can&apos;t delete tasks or assignments. When they try, the button says{" "}
-          <strong>Request delete</strong> and it files a request instead. Nothing is removed until
-          the Admin approves it in <strong>Settings → Delete Requests</strong>, where you see what
-          was requested, by whom, and in which assignment. Approving an assignment deletion removes the
-          assignment and everything in it.
+          Everyone has something they can&apos;t delete on their own, and in each case the button
+          says <strong>Request delete</strong> and files a request instead: a member asking to
+          delete a task, a manager asking to delete a whole assignment, a Sub-Admin asking to
+          delete one of their organizations. Nothing is removed until it&apos;s approved in{" "}
+          <strong>Settings → Delete Requests</strong>, where you see what was requested and by
+          whom. Approving an assignment deletion removes the assignment and everything in it;
+          approving an organization leaves its assignments alive but unassigned. Sub-Admins review
+          their own organization&apos;s task and assignment requests, but an organization request
+          only the Admin can decide — nobody approves their own.
         </P>
 
         <H>Password requests</H>

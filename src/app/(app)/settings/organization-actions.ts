@@ -186,6 +186,61 @@ export async function deleteOrganization(id: string) {
   return { ok: true, orphanedProjects: count ?? 0 };
 }
 
+/**
+ * A Sub-Admin's route to the same outcome: they run their organization but
+ * can't delete it, so they ask. Stored as a delete_requests row with
+ * kind 'organization' (schema-v25.sql), which puts it in the same
+ * Settings → Delete requests queue the Admin already works through for
+ * assignments and tasks. Only the Admin can approve it.
+ */
+export async function requestOrganizationDeletion(orgId: string) {
+  const actor = await requireOrgAccess(orgId);
+  if (!actor) {
+    return { error: "You don't have permission to request this organization's deletion." };
+  }
+
+  const service = createServiceClient();
+
+  const { data: org } = await service
+    .from("organizations")
+    .select("name")
+    .eq("id", orgId)
+    .maybeSingle();
+  if (!org) return { error: "Organization not found." };
+
+  // Don't stack duplicates if they click twice or come back later — same
+  // guard requestProjectDeletion uses.
+  const { data: existing } = await service
+    .from("delete_requests")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("kind", "organization")
+    .eq("status", "pending")
+    .maybeSingle();
+  if (existing) return { ok: true, alreadyRequested: true };
+
+  const { error } = await service.from("delete_requests").insert({
+    kind: "organization",
+    task_id: null,
+    project_id: null,
+    organization_id: orgId,
+    requested_by: actor.id,
+    task_name: org.name,
+  });
+  if (error) return { error: error.message };
+
+  void recordAudit({
+    actorId: actor.id,
+    action: "delete_request.create",
+    entityType: "organization",
+    entityId: orgId,
+    entityName: org.name,
+  });
+
+  revalidatePath("/settings");
+  return { ok: true };
+}
+
 /** Replace an organization's roster wholesale — the dialog submits the full list. */
 export async function setOrganizationMembers(orgId: string, userIds: string[]) {
   const actor = await requireOrgAccess(orgId);

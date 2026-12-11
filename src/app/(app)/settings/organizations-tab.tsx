@@ -46,6 +46,7 @@ import { COMMON_TIMEZONES, DEFAULT_TIMEZONE } from "@/lib/timezone";
 import {
   createOrganization,
   deleteOrganization,
+  requestOrganizationDeletion,
   setOrganizationMembers,
   updateOrganization,
 } from "./organization-actions";
@@ -290,8 +291,12 @@ function ManageMembersDialog({
   );
 }
 
-function DeleteOrgDialog({ org }: { org: OrganizationDetail }) {
+/** The Admin deletes outright; a Sub-Admin files a request the Admin
+ *  approves in Settings → Delete requests. Same control either way, so a
+ *  Sub-Admin isn't left hunting for how to ask. */
+function DeleteOrgDialog({ org, canDelete }: { org: OrganizationDetail; canDelete: boolean }) {
   const [pending, startTransition] = useTransition();
+  const [requested, setRequested] = useState(false);
 
   return (
     <AlertDialog>
@@ -299,7 +304,8 @@ function DeleteOrgDialog({ org }: { org: OrganizationDetail }) {
         render={
           <button
             className="text-muted-foreground transition-colors hover:text-destructive"
-            aria-label={`Delete ${org.name}`}
+            aria-label={canDelete ? `Delete ${org.name}` : `Request deletion of ${org.name}`}
+            title={canDelete ? "Delete organization" : "Request deletion"}
           />
         }
       >
@@ -307,25 +313,34 @@ function DeleteOrgDialog({ org }: { org: OrganizationDetail }) {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {canDelete ? `Delete ${org.name}?` : `Request deletion of ${org.name}?`}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Its {org.project_count} assignment{org.project_count === 1 ? "" : "s"} will survive but
-            become unassigned, and only you will be able to see them until they&apos;re moved into
-            another organization. The user accounts themselves are not deleted.
+            {requested
+              ? "Sent. The Admin will see it in Settings → Delete requests."
+              : canDelete
+                ? `Its ${org.project_count} assignment${org.project_count === 1 ? "" : "s"} will survive but become unassigned, and only you will be able to see them until they're moved into another organization. The user accounts themselves are not deleted.`
+                : "Only the Admin can delete an organization, so this asks them to. Nothing is removed until they approve it."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            disabled={pending}
+            disabled={pending || requested}
             onClick={() =>
               startTransition(async () => {
-                await deleteOrganization(org.id);
-                window.location.reload();
+                if (canDelete) {
+                  await deleteOrganization(org.id);
+                  window.location.reload();
+                  return;
+                }
+                const result = await requestOrganizationDeletion(org.id);
+                if (!("error" in result && result.error)) setRequested(true);
               })
             }
           >
-            Delete organization
+            {canDelete ? "Delete organization" : "Send request"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -342,7 +357,8 @@ export function OrganizationsTab({
   people: PersonOption[];
   /** Admin only — creating or deleting an organization is cross-cutting and
    *  destructive. A Sub-Admin still edits their own org's details and
-   *  membership below, just never this. */
+   *  membership below, and can ask for it to be deleted, but never does
+   *  either of those two things itself. */
   canCreateOrDelete: boolean;
 }) {
   const router = useRouter();
@@ -446,7 +462,7 @@ export function OrganizationsTab({
                     return result ?? {};
                   }}
                 />
-                {canCreateOrDelete && <DeleteOrgDialog org={org} />}
+                <DeleteOrgDialog org={org} canDelete={canCreateOrDelete} />
               </div>
             </div>
 

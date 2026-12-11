@@ -411,11 +411,11 @@ export async function updateProject(
 
 export async function deleteProject(projectId: string) {
   const profile = await getCurrentProfile();
-  if (
-    !profile ||
-    (profile.role !== "admin" && profile.role !== "sub_admin" && profile.role !== "manager")
-  ) {
-    return { error: "Only Admins, Sub-Admins and Managers can delete projects." };
+  if (!profile || (profile.role !== "admin" && profile.role !== "sub_admin")) {
+    return {
+      error:
+        "Only Admins and Sub-Admins can delete assignments. Managers can request a deletion instead.",
+    };
   }
 
   const supabase = await createClient();

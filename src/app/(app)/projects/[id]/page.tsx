@@ -59,6 +59,10 @@ export default async function ProjectDetailPage({
   const isStaff =
     profile?.role === "admin" || profile?.role === "sub_admin" || profile?.role === "manager";
   const isAdmin = profile?.role === "admin";
+  // Deleting structure — the assignment itself, a sub-assignment, a category —
+  // is Admin/Sub-Admin only (can_delete_structure, schema-v25.sql). A manager
+  // still deletes tasks, and gets the request path for the assignment.
+  const canDeleteStructure = isAdmin || profile?.role === "sub_admin";
   // Only managers and above may drag-reorder/regroup categories and
   // sub-projects. Everyone else still sees and uses them, just can't drag.
   const canReorderStructure = isStaff;
@@ -141,7 +145,7 @@ export default async function ProjectDetailPage({
               <DeleteProjectButton
                 projectId={project.id}
                 projectName={project.name}
-                canDelete={isStaff}
+                canDelete={canDeleteStructure}
               />
             )}
           </div>
@@ -195,6 +199,7 @@ export default async function ProjectDetailPage({
         initialCommentCounts={workspace.commentCounts}
         initialLabels={workspace.labels}
         canDelete={isStaff}
+        canDeleteStructure={canDeleteStructure}
         canReorderStructure={canReorderStructure}
         // Importing is just a faster way of adding tasks, which members have
         // always been able to do one at a time — so it's open to anyone who can

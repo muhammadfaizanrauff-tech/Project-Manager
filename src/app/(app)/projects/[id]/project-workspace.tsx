@@ -42,6 +42,7 @@ export function ProjectWorkspace({
   initialCommentCounts,
   initialLabels,
   canDelete,
+  canDeleteStructure,
   canReorderStructure,
   canImport,
   canSeeAllTasks,
@@ -65,7 +66,14 @@ export function ProjectWorkspace({
   orgPeople?: AssignablePerson[];
   initialCommentCounts: Record<string, number>;
   initialLabels: { id: string; project_id: string; name: string; color: string }[];
+  /** Covers tasks and comments: manager, sub_admin or admin. A member
+   *  raises a delete request instead. */
   canDelete: boolean;
+  /** Covers the structure around them — sub-assignments and categories —
+   *  which is Admin/Sub-Admin only (can_delete_structure, schema-v25.sql).
+   *  Narrower than canDelete on purpose: a manager runs the work inside an
+   *  assignment without being able to dismantle it. */
+  canDeleteStructure: boolean;
   /** Manager, sub_admin or admin — the only ones who may drag-reorder
    *  categories/sub-projects. Everyone else still sees and uses them. */
   canReorderStructure: boolean;
@@ -265,6 +273,7 @@ export function ProjectWorkspace({
           members={members}
           orgPeople={orgPeople}
           canDelete={canDelete}
+          canDeleteStructure={canDeleteStructure}
           canReorderStructure={canReorderStructure}
           canSeeAllTasks={canSeeAllTasks}
           commentCounts={commentCounts}

@@ -436,7 +436,7 @@ function AssigneePicker({
 
 /** One sub-project's outer collapsible section — the level above a category
  *  card. Same visual language, one level up: its own chevron, rename, delete
- *  (gated by `canDelete`, same gate categories already use) and an "Add
+ *  (gated by `canDeleteStructure` — Admin/Sub-Admin only) and an "Add
  *  category" trigger scoped to it. `readOnly` is for the synthetic Ungrouped
  *  bucket, which can't be renamed, deleted, or dragged. */
 function SubProjectSection({
@@ -449,7 +449,7 @@ function SubProjectSection({
   isRenaming,
   renameValue,
   renameError,
-  canDelete,
+  canDeleteStructure,
   canReorderStructure,
   readOnly,
   categories,
@@ -473,7 +473,7 @@ function SubProjectSection({
   isRenaming: boolean;
   renameValue: string;
   renameError: string | null;
-  canDelete: boolean;
+  canDeleteStructure: boolean;
   canReorderStructure: boolean;
   readOnly: boolean;
   categories: CategoryRecord[];
@@ -604,7 +604,7 @@ function SubProjectSection({
                 <Pencil className="size-4" />
               </button>
             )}
-            {canDelete && !readOnly && (
+            {canDeleteStructure && !readOnly && (
               <button
                 onClick={onDelete}
                 className="text-muted-foreground hover:text-destructive"
@@ -636,6 +636,7 @@ export function TableView({
   members,
   orgPeople,
   canDelete,
+  canDeleteStructure,
   canReorderStructure,
   canSeeAllTasks,
   commentCounts,
@@ -657,7 +658,11 @@ export function TableView({
   /** Everyone in the project's organization — passed only for managers+, who
    *  get this instead of `members` in every assignee picker on this page. */
   orgPeople?: AssignablePerson[];
+  /** Tasks and comments: manager, sub_admin or admin. */
   canDelete: boolean;
+  /** Sub-assignments and categories: Admin/Sub-Admin only
+   *  (can_delete_structure, schema-v25.sql). */
+  canDeleteStructure: boolean;
   /** Manager, sub_admin or admin — the only ones who may drag-reorder
    *  categories/sub-projects. Everyone else still sees and uses them. */
   canReorderStructure: boolean;
@@ -1303,7 +1308,7 @@ export function TableView({
                       <Pencil className="size-4" />
                     </button>
                   )}
-                  {canDelete && category.id !== UNCATEGORIZED.id && (
+                  {canDeleteStructure && category.id !== UNCATEGORIZED.id && (
                     <button
                       onClick={() => handleDeleteCategory(category.id)}
                       className="text-muted-foreground hover:text-destructive"
@@ -1528,7 +1533,7 @@ export function TableView({
                 isRenaming={subProjectRenamingId === section.subProject.id}
                 renameValue={subProjectRenameValue}
                 renameError={subProjectRenameError}
-                canDelete={canDelete}
+                canDeleteStructure={canDeleteStructure}
                 canReorderStructure={canReorderStructure}
                 readOnly={false}
                 categories={categories}
@@ -1576,7 +1581,7 @@ export function TableView({
               isRenaming={false}
               renameValue=""
               renameError={null}
-              canDelete={canDelete}
+              canDeleteStructure={canDeleteStructure}
               canReorderStructure={canReorderStructure}
               readOnly
               categories={categories}
