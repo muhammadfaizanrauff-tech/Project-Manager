@@ -708,18 +708,18 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <MyTasksPanel tasks={data.myTasks} delay={0.2} />
         <StatusPanel slices={data.statusBreakdown} total={data.totalTasks} delay={0.25} />
         <PriorityPanel breakdown={data.priorityBreakdown} delay={0.3} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <TrendPanel trend={data.completionTrend} delay={0.35} />
         <WorkloadPanel workload={data.workload} delay={0.4} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <ProjectsPanel projects={data.projects} delay={0.45} />
         <ActivityPanel activity={data.recentActivity} delay={0.5} />
       </div>

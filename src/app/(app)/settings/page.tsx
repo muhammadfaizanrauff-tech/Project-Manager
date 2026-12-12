@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listManagedUsers } from "@/lib/users-admin";
 import type { DeleteRequestRow } from "./delete-requests-tab";
 import { listEmailLog } from "./email-actions";
+import type { TokenRequestRow, TokenRow } from "./integrations-tab";
 import type { PasswordRequestRow } from "./password-requests-tab";
 import { SettingsTabs } from "./settings-tabs";
 
@@ -30,6 +31,9 @@ export default async function SettingsPage() {
     auditEntries,
     emailTemplates,
     emailLog,
+    tokenRequestsRes,
+    myTokensRes,
+    allTokensRes,
   ] = await Promise.all([
     isStaff && user
       ? listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager")
@@ -75,6 +79,30 @@ export default async function SettingsPage() {
     // email_log_select_admin (schema-v18.sql) scopes a Sub-Admin to their
     // own organization_id.
     role === "admin" || role === "sub_admin" ? listEmailLog() : Promise.resolve([]),
+    // Integration token requests: Admin sees all pending, everyone else sees
+    // their own pending (RLS handles this via itr_select).
+    role === "admin"
+      ? supabase
+          .from("integration_token_requests")
+          .select("id, name, access_level, reason, created_at, requester:requested_by(full_name)")
+          .eq("status", "pending")
+          .order("created_at")
+      : Promise.resolve({ data: [] }),
+    // My own tokens.
+    user
+      ? supabase
+          .from("integration_tokens")
+          .select("id, name, prefix, access_level, last_used_at, revoked_at, created_at, owner:user_id(id, full_name)")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    // Admin: every token across all users.
+    role === "admin"
+      ? supabase
+          .from("integration_tokens")
+          .select("id, name, prefix, access_level, last_used_at, revoked_at, created_at, owner:user_id(id, full_name)")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
   ]);
 
   return (
@@ -108,6 +136,9 @@ export default async function SettingsPage() {
         auditEntries={auditEntries}
         emailTemplates={emailTemplates}
         emailLog={emailLog}
+        tokenRequests={(tokenRequestsRes.data ?? []) as unknown as TokenRequestRow[]}
+        myTokens={(myTokensRes.data ?? []) as unknown as TokenRow[]}
+        allTokens={(allTokensRes.data ?? []) as unknown as TokenRow[]}
       />
     </div>
   );

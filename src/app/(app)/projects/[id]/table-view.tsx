@@ -518,7 +518,7 @@ function SubProjectSection({
 
   return (
     <section ref={setNodeRef} style={style} className="flex flex-col gap-3 rounded-xl border p-3">
-      <div className="flex w-full items-center justify-between gap-3 px-1 py-1">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 px-1 py-1">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {canReorderStructure && !readOnly && (
             <button
@@ -534,7 +534,7 @@ function SubProjectSection({
           )}
           {isRenaming ? (
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Input
                   autoFocus
                   value={renameValue}
@@ -544,7 +544,7 @@ function SubProjectSection({
                     if (e.key === "Escape") onRenameCancel();
                   }}
                   aria-label={`Rename ${subProject.name}`}
-                  className="h-8"
+                  className="h-8 min-w-0 flex-1"
                 />
                 <Button size="sm" onClick={onRenameSubmit} disabled={!renameValue.trim()}>
                   <Check className="size-3.5" />
@@ -575,7 +575,7 @@ function SubProjectSection({
         </div>
 
         {!isRenaming && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {!readOnly && (
               <AddCategoryButton
                 projectId={projectId}
@@ -591,7 +591,7 @@ function SubProjectSection({
                 onChange={(e) => onColorChange(e.target.value)}
                 aria-label={`Change ${subProject.name}'s color`}
                 title="Change color"
-                className="size-5 shrink-0 cursor-pointer rounded-full border p-0"
+                className="size-7 shrink-0 cursor-pointer rounded-full border p-0"
               />
             )}
             {!readOnly && (
@@ -605,7 +605,7 @@ function SubProjectSection({
             {!readOnly && (
               <button
                 onClick={onStartRename}
-                className="text-muted-foreground hover:text-primary"
+                className="flex size-7 items-center justify-center text-muted-foreground hover:text-primary"
                 aria-label={`Rename ${subProject.name}`}
                 title="Rename sub-assignment"
               >
@@ -615,7 +615,7 @@ function SubProjectSection({
             {canDeleteStructure && !readOnly && (
               <button
                 onClick={onDelete}
-                className="text-muted-foreground hover:text-destructive"
+                className="flex size-7 items-center justify-center text-muted-foreground hover:text-destructive"
                 aria-label={`Delete ${subProject.name}`}
                 title="Delete sub-assignment"
               >
@@ -1217,10 +1217,10 @@ export function TableView({
             {/* A row rather than one big button: renaming puts a text input
                 in here, and an input nested inside a <button> can't be typed
                 into. Only the title area toggles the group now. */}
-            <div className="flex w-full items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5">
               {isRenaming ? (
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <Input
                       autoFocus
                       value={renameValue}
@@ -1236,7 +1236,7 @@ export function TableView({
                         }
                       }}
                       aria-label={`Rename ${category.name}`}
-                      className="h-8"
+                      className="h-8 min-w-0 flex-1"
                     />
                     <Button
                       size="sm"
@@ -1284,7 +1284,7 @@ export function TableView({
               )}
 
               {!isRenaming && (
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <CategoryDonut tasks={groupTasks} statuses={statuses} />
                   <Button
                     size="sm"
@@ -1309,7 +1309,7 @@ export function TableView({
                   {category.id !== UNCATEGORIZED.id && (
                     <button
                       onClick={() => startRename(category)}
-                      className="text-muted-foreground hover:text-primary"
+                      className="flex size-7 items-center justify-center text-muted-foreground hover:text-primary"
                       aria-label={`Rename ${category.name}`}
                       title="Rename category"
                     >
@@ -1319,7 +1319,7 @@ export function TableView({
                   {canDeleteStructure && category.id !== UNCATEGORIZED.id && (
                     <button
                       onClick={() => handleDeleteCategory(category.id)}
-                      className="text-muted-foreground hover:text-destructive"
+                      className="flex size-7 items-center justify-center text-muted-foreground hover:text-destructive"
                       aria-label={`Delete ${category.name}`}
                       title="Delete category"
                     >

@@ -7,6 +7,7 @@ import {
   FileUp,
   Inbox,
   KeyRound,
+  Link2,
   Mail,
   Palette,
   Trash2,
@@ -35,6 +36,7 @@ import type { EmailLogRow } from "./email-actions";
 import { EmailInboxTab } from "./email-inbox-tab";
 import { EmailTemplatesTab } from "./email-templates-tab";
 import { ImportsTab } from "./imports-tab";
+import { IntegrationsTab, type TokenRequestRow, type TokenRow } from "./integrations-tab";
 import { MeetingLinksTab } from "./meeting-links-tab";
 import { OrganizationsTab } from "./organizations-tab";
 import { PasswordRequestsTab, type PasswordRequestRow } from "./password-requests-tab";
@@ -56,6 +58,9 @@ export function SettingsTabs({
   auditEntries,
   emailTemplates,
   emailLog,
+  tokenRequests,
+  myTokens,
+  allTokens,
 }: {
   role: Role;
   currentUserId: string;
@@ -70,6 +75,9 @@ export function SettingsTabs({
   auditEntries: AuditEntry[];
   emailTemplates: EmailTemplateRow[];
   emailLog: EmailLogRow[];
+  tokenRequests: TokenRequestRow[];
+  myTokens: TokenRow[];
+  allTokens: TokenRow[];
 }) {
   const canManageUsers = role === "admin" || role === "sub_admin" || role === "manager";
   const isAdmin = role === "admin";
@@ -96,6 +104,7 @@ export function SettingsTabs({
     { value: "users", label: "Users", icon: Users, show: canManageUsers, count: 0 },
     { value: "statuses", label: "Statuses", icon: Palette, show: isAdmin, count: 0 },
     { value: "meetings", label: "Meeting Links", icon: Video, show: true, count: 0 },
+    { value: "integrations", label: "Integrations", icon: Link2, show: true, count: 0 },
 
     {
       value: "imports",
@@ -244,6 +253,16 @@ export function SettingsTabs({
 
       <TabsContent value="meetings" className="pt-4">
         <MeetingLinksTab links={meetingLinks} canManage={canManageUsers} />
+      </TabsContent>
+
+      <TabsContent value="integrations" className="pt-4">
+        <IntegrationsTab
+          role={role}
+          requests={tokenRequests}
+          tokens={myTokens}
+          allTokens={allTokens}
+          users={users.map((u) => ({ id: u.id, full_name: u.full_name }))}
+        />
       </TabsContent>
 
       {isAdmin && (

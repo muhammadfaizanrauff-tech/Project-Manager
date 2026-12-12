@@ -49,7 +49,12 @@ export type AuditAction =
   | "organization.delete"
   | "auth.impersonate_start"
   | "auth.impersonate_end"
-  | "email_template.update";
+  | "email_template.update"
+  | "token.request"
+  | "token.approve"
+  | "token.reject"
+  | "token.revoke"
+  | "token.generate";
 
 export type AuditEntry = {
   id: string;
@@ -112,6 +117,11 @@ export const AUDIT_LABELS: Record<string, string> = {
   "auth.impersonate_start": "Switched into an account",
   "auth.impersonate_end": "Left a switched account",
   "email_template.update": "Edited an email template",
+  "token.request": "Requested an integration token",
+  "token.approve": "Approved an integration token",
+  "token.reject": "Rejected an integration token request",
+  "token.revoke": "Revoked an integration token",
+  "token.generate": "Generated an integration token",
 };
 
 /** Broad grouping used to colour-code and filter the Activity view. */
@@ -122,7 +132,8 @@ export function auditCategory(action: string): "create" | "update" | "delete" | 
     action.startsWith("organization.") ||
     action.startsWith("password.") ||
     action.startsWith("auth.") ||
-    action.startsWith("email_template.")
+    action.startsWith("email_template.") ||
+    action.startsWith("token.")
   ) {
     return "admin";
   }

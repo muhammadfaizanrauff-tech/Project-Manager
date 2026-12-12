@@ -6,7 +6,7 @@ import { ACTIVE_SESSION_COOKIE, activeSessionCookieOptions } from "./session-mar
 // scheduler (see src/app/api/cron/send-scheduled-emails/route.ts), which
 // guards itself with its own CRON_SECRET check rather than a session, so it
 // has to be let through here or every call would get redirected to /login.
-const PUBLIC_PATHS = ["/login", "/change-password", "/auth", "/api/cron"];
+const PUBLIC_PATHS = ["/login", "/change-password", "/auth", "/api/cron", "/api/v1"];
 
 function isPublicPath(pathname: string) {
   if (pathname === "/") return true;

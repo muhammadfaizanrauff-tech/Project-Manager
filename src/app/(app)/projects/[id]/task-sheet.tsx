@@ -221,7 +221,7 @@ export function TaskSheet({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>Priority</Label>
                   <PrioritySelect
@@ -239,7 +239,7 @@ export function TaskSheet({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>Due date</Label>
                   <Input
@@ -355,9 +355,9 @@ export function TaskSheet({
                             {canDelete && (
                               <button
                                 onClick={() => handleDeleteComment(c.id)}
-                                className="text-muted-foreground hover:text-destructive"
+                                className="flex size-6 items-center justify-center text-muted-foreground hover:text-destructive"
                               >
-                                <Trash2 className="size-3" />
+                                <Trash2 className="size-3.5" />
                               </button>
                             )}
                           </div>

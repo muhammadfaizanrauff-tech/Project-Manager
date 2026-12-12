@@ -906,7 +906,7 @@ export function ProjectsGrid({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+        <div className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:max-w-xs">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -929,7 +929,7 @@ export function ProjectsGrid({
         />
 
         <Select value={sort} onValueChange={(v) => setSort((v as Sort) ?? "recent")}>
-          <SelectTrigger className="h-8 w-44 text-sm">
+          <SelectTrigger className="h-8 w-auto min-w-0 max-w-44 text-sm">
             <SelectValue>
               {(v) => SORT_LABELS[v as Sort] ?? SORT_LABELS.recent}
             </SelectValue>

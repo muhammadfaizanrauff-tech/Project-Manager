@@ -13,6 +13,7 @@ import {
   FolderKanban,
   KeyRound,
   LayoutDashboard,
+  Link2,
   ListChecks,
   Lock,
   Search,
@@ -1379,6 +1380,71 @@ const SECTIONS: Section[] = [
             </>,
           ]}
         />
+      </div>
+    ),
+  },
+  {
+    id: "integrations",
+    title: "Integrations & API",
+    icon: Link2,
+    summary: "Integration tokens, the REST API, and how external tools connect.",
+    body: (
+      <div className="flex flex-col gap-4">
+        <H>What are integration tokens?</H>
+        <P>
+          An integration token lets an external tool — Claude Desktop, Cursor, a CI pipeline,
+          a custom script — read (and optionally write) your data through the app&apos;s REST API
+          without a browser session. A token carries the same permissions as the person it
+          belongs to: it can see exactly what that person sees in the app, nothing more.
+        </P>
+
+        <H>Requesting a token</H>
+        <P>
+          Go to <strong>Settings → Integrations → Request a Token</strong>, give it a name
+          (e.g. &ldquo;My Claude Desktop&rdquo;) and choose <strong>Read only</strong> or{" "}
+          <strong>Read &amp; Write</strong>. The request goes to the Admin, who approves or
+          rejects it. Once approved, the token is shown <em>once</em> — copy it immediately,
+          because it won&apos;t be shown again.
+        </P>
+
+        <H>Admin: generating tokens directly</H>
+        <P>
+          The Admin can skip the request flow entirely: <strong>Settings → Integrations →
+          Generate Token</strong>. Pick any user and an access level, and the token is created
+          on the spot. The Admin can also approve or reject pending requests and revoke any
+          active token from the same tab.
+        </P>
+
+        <H>Using the API</H>
+        <P>
+          Every request goes to <code>/api/v1/...</code> with the token in the{" "}
+          <code>Authorization</code> header:
+        </P>
+        <pre className="rounded-lg bg-muted p-3 text-xs">
+          {`curl -H "Authorization: Bearer pmk_..." \\
+  https://your-domain/api/v1/projects`}
+        </pre>
+
+        <H>Available endpoints</H>
+        <P>
+          <strong>Read</strong> (any token): <code>GET /api/v1/me</code>,{" "}
+          <code>GET /api/v1/organizations</code>, <code>GET /api/v1/projects</code>,{" "}
+          <code>GET /api/v1/projects/:id</code>, <code>GET /api/v1/projects/:id/tasks</code>,{" "}
+          <code>GET /api/v1/projects/:id/tasks/:taskId</code>.
+        </P>
+        <P>
+          <strong>Write</strong> (read_write tokens only): <code>POST .../tasks</code> (create),{" "}
+          <code>PATCH .../tasks/:id</code> (update), <code>DELETE .../tasks/:id</code>,{" "}
+          <code>POST .../tasks/:id/comments</code>.
+        </P>
+
+        <H>Token security</H>
+        <P>
+          Tokens are stored encrypted. A revoked token stops working immediately and
+          permanently. The Admin can revoke any token; you can revoke your own. If a token is
+          compromised, revoke it right away and generate a new one. All API activity is logged
+          in the audit trail with a &ldquo;via API&rdquo; marker.
+        </P>
       </div>
     ),
   },
