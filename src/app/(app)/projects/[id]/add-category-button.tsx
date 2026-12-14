@@ -84,7 +84,7 @@ export function AddCategoryButton({
         <FolderPlus className="size-3.5" />
         Add category
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="w-full rounded-none sm:max-w-sm sm:rounded-lg">
         <DialogHeader>
           <DialogTitle>Add a category</DialogTitle>
           <DialogDescription>

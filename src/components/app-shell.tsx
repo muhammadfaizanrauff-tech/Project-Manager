@@ -20,6 +20,7 @@ import {
 import { stopImpersonation } from "@/app/(app)/impersonate-actions";
 import { BackButton } from "@/components/back-button";
 import { Logo } from "@/components/logo";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -317,15 +318,17 @@ export function AppShell({
         {/* overflow-x-clip (not hidden) so nothing inside can scroll the whole
             page sideways, without turning this into a scroll container that
             would break the sticky header and the handbook's sticky rail. */}
-        <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col overflow-x-clip px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <main className="has-bottom-nav mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col overflow-x-clip px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
           {children}
         </main>
 
-        <footer className="py-4 text-center text-xs text-muted-foreground">
+        <footer className="hidden py-4 text-center text-xs text-muted-foreground sm:block">
           Created by Faizan Rauf
         </footer>
       </div>
       </div>
+
+      <MobileBottomNav unreadCount={unreadCount} />
     </div>
   );
 }

@@ -83,7 +83,7 @@ function EditTemplateDialog({ template }: { template: EmailTemplateRow }) {
         <Pencil className="size-3.5" />
         Edit
       </Button>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-w-full h-[100dvh] w-full rounded-none ring-0 sm:h-auto sm:ring-1 sm:ring-foreground/10 sm:max-w-2xl sm:rounded-lg">
         <DialogHeader>
           <DialogTitle>{template.name}</DialogTitle>
         </DialogHeader>

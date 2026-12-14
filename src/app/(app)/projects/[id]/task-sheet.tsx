@@ -159,7 +159,7 @@ export function TaskSheet({
           did, so both are set explicitly here; padding moves onto the header
           so the existing inner scroll wrapper below is the only thing that
           scrolls, keeping the header and tab strip fixed. */}
-      <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-w-full h-[100dvh] w-full flex-col gap-0 overflow-hidden rounded-none ring-0 p-0 sm:h-auto sm:max-h-[85vh] sm:max-w-2xl sm:rounded-lg sm:ring-1 sm:ring-foreground/10">
         <DialogHeader className="gap-0.5 p-4 pb-3">
           <DialogTitle className="flex items-center gap-2">
             Task #{task.serial_no}

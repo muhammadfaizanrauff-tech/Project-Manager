@@ -31,14 +31,24 @@ import {
   Clock,
   GripVertical,
   MessageSquare,
+  MoreHorizontal,
+  Palette,
   Pencil,
   Plus,
   Trash2,
+  UserPlus,
   X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -575,7 +585,7 @@ function SubProjectSection({
         </div>
 
         {!isRenaming && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {!readOnly && (
               <AddCategoryButton
                 projectId={projectId}
@@ -584,43 +594,86 @@ function SubProjectSection({
                 onCreated={onCategoryCreated}
               />
             )}
+            {/* Desktop: inline controls. Mobile: 3-dot menu. */}
             {!readOnly && (
-              <input
-                type="color"
-                value={resolvedColor}
-                onChange={(e) => onColorChange(e.target.value)}
-                aria-label={`Change ${subProject.name}'s color`}
-                title="Change color"
-                className="size-7 shrink-0 cursor-pointer rounded-full border p-0"
-              />
-            )}
-            {!readOnly && (
-              <AssigneePicker
-                people={assignablePeople}
-                value={assignedTo}
-                onChange={onAssigneeChange}
-                label={`Assign ${subProject.name}`}
-              />
-            )}
-            {!readOnly && (
-              <button
-                onClick={onStartRename}
-                className="flex size-7 items-center justify-center text-muted-foreground hover:text-primary"
-                aria-label={`Rename ${subProject.name}`}
-                title="Rename sub-assignment"
-              >
-                <Pencil className="size-4" />
-              </button>
-            )}
-            {canDeleteStructure && !readOnly && (
-              <button
-                onClick={onDelete}
-                className="flex size-7 items-center justify-center text-muted-foreground hover:text-destructive"
-                aria-label={`Delete ${subProject.name}`}
-                title="Delete sub-assignment"
-              >
-                <Trash2 className="size-4" />
-              </button>
+              <>
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  <input
+                    type="color"
+                    value={resolvedColor}
+                    onChange={(e) => onColorChange(e.target.value)}
+                    aria-label={`Change ${subProject.name}'s color`}
+                    title="Change color"
+                    className="size-7 shrink-0 cursor-pointer rounded-full border p-0"
+                  />
+                  <AssigneePicker
+                    people={assignablePeople}
+                    value={assignedTo}
+                    onChange={onAssigneeChange}
+                    label={`Assign ${subProject.name}`}
+                  />
+                  <button
+                    onClick={onStartRename}
+                    className="flex size-7 items-center justify-center text-muted-foreground hover:text-primary"
+                    aria-label={`Rename ${subProject.name}`}
+                    title="Rename sub-assignment"
+                  >
+                    <Pencil className="size-4" />
+                  </button>
+                  {canDeleteStructure && (
+                    <button
+                      onClick={onDelete}
+                      className="flex size-7 items-center justify-center text-muted-foreground hover:text-destructive"
+                      aria-label={`Delete ${subProject.name}`}
+                      title="Delete sub-assignment"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="sm:hidden">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label={`Actions for ${subProject.name}`}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </button>
+                      }
+                    />
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem onClick={onStartRename}>
+                        <Pencil className="size-3.5" />
+                        Rename
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={(e) => e.preventDefault()}
+                      >
+                        <Palette className="size-3.5" />
+                        Change color
+                        <input
+                          type="color"
+                          value={resolvedColor}
+                          onChange={(e) => onColorChange(e.target.value)}
+                          className="ml-auto size-5 cursor-pointer rounded border-0 p-0"
+                        />
+                      </DropdownMenuItem>
+                      {canDeleteStructure && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
+                            <Trash2 className="size-3.5" />
+                            Delete
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -1284,7 +1337,7 @@ export function TableView({
               )}
 
               {!isRenaming && (
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1">
                   <CategoryDonut tasks={groupTasks} statuses={statuses} />
                   <Button
                     size="sm"
@@ -1298,33 +1351,72 @@ export function TableView({
                     <Plus className="size-3.5" />
                     <span className="hidden sm:inline">Add task</span>
                   </Button>
+                  {/* Desktop inline controls */}
+                  <div className="hidden items-center gap-1 sm:flex">
+                    {category.id !== UNCATEGORIZED.id && (
+                      <AssigneePicker
+                        people={orgPeople}
+                        value={category.assigned_to}
+                        onChange={(userId) => handleCategoryAssigneeChange(category.id, userId)}
+                        label={`Assign ${category.name}`}
+                      />
+                    )}
+                    {category.id !== UNCATEGORIZED.id && (
+                      <button
+                        onClick={() => startRename(category)}
+                        className="flex size-7 items-center justify-center text-muted-foreground hover:text-primary"
+                        aria-label={`Rename ${category.name}`}
+                        title="Rename category"
+                      >
+                        <Pencil className="size-4" />
+                      </button>
+                    )}
+                    {canDeleteStructure && category.id !== UNCATEGORIZED.id && (
+                      <button
+                        onClick={() => handleDeleteCategory(category.id)}
+                        className="flex size-7 items-center justify-center text-muted-foreground hover:text-destructive"
+                        aria-label={`Delete ${category.name}`}
+                        title="Delete category"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                  {/* Mobile 3-dot menu */}
                   {category.id !== UNCATEGORIZED.id && (
-                    <AssigneePicker
-                      people={orgPeople}
-                      value={category.assigned_to}
-                      onChange={(userId) => handleCategoryAssigneeChange(category.id, userId)}
-                      label={`Assign ${category.name}`}
-                    />
-                  )}
-                  {category.id !== UNCATEGORIZED.id && (
-                    <button
-                      onClick={() => startRename(category)}
-                      className="flex size-7 items-center justify-center text-muted-foreground hover:text-primary"
-                      aria-label={`Rename ${category.name}`}
-                      title="Rename category"
-                    >
-                      <Pencil className="size-4" />
-                    </button>
-                  )}
-                  {canDeleteStructure && category.id !== UNCATEGORIZED.id && (
-                    <button
-                      onClick={() => handleDeleteCategory(category.id)}
-                      className="flex size-7 items-center justify-center text-muted-foreground hover:text-destructive"
-                      aria-label={`Delete ${category.name}`}
-                      title="Delete category"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
+                    <div className="sm:hidden">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <button
+                              type="button"
+                              className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                              aria-label={`Actions for ${category.name}`}
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </button>
+                          }
+                        />
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem onClick={() => startRename(category)}>
+                            <Pencil className="size-3.5" />
+                            Rename
+                          </DropdownMenuItem>
+                          {canDeleteStructure && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => handleDeleteCategory(category.id)}
+                                className="text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   )}
                 </div>
               )}
@@ -1652,7 +1744,7 @@ export function TableView({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed inset-x-3 bottom-3 z-30 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-2 rounded-md border bg-popover px-3 py-2.5 shadow-lg sm:inset-x-0 sm:bottom-4 sm:px-4"
+            className="fixed inset-x-3 bottom-[calc(3.5rem+var(--sab)+0.75rem)] z-30 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-2 rounded-md border bg-popover px-3 py-2.5 shadow-lg sm:inset-x-0 sm:bottom-4 sm:px-4"
           >
             <span className="flex items-center gap-1.5 text-sm font-medium">
               <CheckSquare className="size-4 text-primary" />

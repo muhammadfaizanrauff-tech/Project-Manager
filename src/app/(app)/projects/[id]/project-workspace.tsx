@@ -185,11 +185,11 @@ export function ProjectWorkspace({
   }, []);
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 max-w-full items-center gap-2">
-        <Tabs value={view} onValueChange={(v) => setView(v as typeof view)} className="min-w-0">
-          <TabsList className="max-w-full flex-wrap group-data-horizontal/tabs:!h-auto">
+    <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+      {/* View tabs — full width on mobile so they don't compete with actions */}
+      <div className="flex min-w-0 items-center gap-2">
+        <Tabs value={view} onValueChange={(v) => setView(v as typeof view)} className="min-w-0 flex-1">
+          <TabsList className="w-full max-w-full justify-start group-data-horizontal/tabs:!h-auto sm:w-auto">
             <TabsTrigger value="table">
               <TableIcon className="size-3.5" />
               Table
@@ -212,56 +212,53 @@ export function ProjectWorkspace({
           the board shows how much is off screen, drag it, or use the arrows at either edge.
           <strong> Dashboard</strong> charts this project on its own.
         </HelpTip>
-        </div>
-
-        {view !== "dashboard" && (
-          <div className="flex flex-wrap items-center gap-2">
-            {canImport && (
-              <>
-                <ImportDialog projectId={projectId} categories={categories} />
-                <HelpTip topic="import-history">
-                  Bring tasks in from a CSV, Excel or JSON file. Every import is recorded in
-                  Settings → Import History, and you can filter the table to one import later.
-                </HelpTip>
-              </>
-            )}
-            <ExportMenu
-              projectId={projectId}
-              projectName={projectName}
-              categories={categories}
-              subProjects={subProjects}
-              tasks={tasks}
-              statuses={statuses}
-              generatedBy={currentUserName}
-              organizationName={organizationName}
-            />
-            <HelpTip topic="reports">
-              PDF is the report you hand to someone, grouped by category, colour-coded, and
-              stamped with your name. Excel is a flat sheet. JSON is a full backup.
-            </HelpTip>
-            {/* Sits beside Export rather than under the last group of tasks,
-                where it used to be — you shouldn't have to scroll a hundred
-                rows to start a new group. */}
-            {view === "table" && (
-              <>
-                <AddSubProjectButton
-                  projectId={projectId}
-                  subProjects={subProjects}
-                  onCreated={(subProject) =>
-                    setSubProjects((prev) => upsertById(prev, subProject))
-                  }
-                />
-                <HelpTip topic="tasks">
-                  Sub-assignments group the categories in this table, and categories group the
-                  tasks under them. Each name can only be used once in a project, so adding one
-                  that already exists just takes you to it. Rename one from the pencil beside
-                  its heading.
-                </HelpTip>
-              </>
-            )}
-          </div>
-        )}
       </div>
+
+      {/* Action buttons — wrap onto second row on mobile */}
+      {view !== "dashboard" && (
+        <div className="flex flex-wrap items-center gap-2">
+          {canImport && (
+            <>
+              <ImportDialog projectId={projectId} categories={categories} />
+              <HelpTip topic="import-history">
+                Bring tasks in from a CSV, Excel or JSON file. Every import is recorded in
+                Settings → Import History, and you can filter the table to one import later.
+              </HelpTip>
+            </>
+          )}
+          <ExportMenu
+            projectId={projectId}
+            projectName={projectName}
+            categories={categories}
+            subProjects={subProjects}
+            tasks={tasks}
+            statuses={statuses}
+            generatedBy={currentUserName}
+            organizationName={organizationName}
+          />
+          <HelpTip topic="reports">
+            PDF is the report you hand to someone, grouped by category, colour-coded, and
+            stamped with your name. Excel is a flat sheet. JSON is a full backup.
+          </HelpTip>
+          {view === "table" && (
+            <>
+              <AddSubProjectButton
+                projectId={projectId}
+                subProjects={subProjects}
+                onCreated={(subProject) =>
+                  setSubProjects((prev) => upsertById(prev, subProject))
+                }
+              />
+              <HelpTip topic="tasks">
+                Sub-assignments group the categories in this table, and categories group the
+                tasks under them. Each name can only be used once in a project, so adding one
+                that already exists just takes you to it. Rename one from the pencil beside
+                its heading.
+              </HelpTip>
+            </>
+          )}
+        </div>
+      )}
 
       {view === "table" && (
         <TableView

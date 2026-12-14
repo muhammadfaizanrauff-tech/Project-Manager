@@ -250,6 +250,11 @@
   html {
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
+    /* iPhone safe area insets for bottom nav and notched devices */
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
   }
   ::selection {
     @apply bg-primary/20 text-foreground;
@@ -582,6 +587,27 @@
   }
   .thin-scroll:hover::-webkit-scrollbar-thumb:hover {
     background-color: var(--muted-foreground);
+  }
+
+  /* Bottom navigation bar on mobile — sits above the browser chrome and
+     respects the iPhone home indicator safe area. The main content gets
+     matching bottom padding so nothing hides behind it. */
+  .mobile-bottom-nav {
+    padding-bottom: var(--sab);
+  }
+  .has-bottom-nav {
+    padding-bottom: calc(3.5rem + var(--sab));
+  }
+  @media (min-width: 640px) {
+    .has-bottom-nav {
+      padding-bottom: 0;
+    }
+  }
+
+  /* Touch-friendly tap targets — 44px minimum per Apple/Google HIG. */
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 

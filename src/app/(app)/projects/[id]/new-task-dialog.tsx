@@ -125,7 +125,7 @@ export function NewTaskDialog({
         if (!next) reset();
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-w-full h-[100dvh] w-full rounded-none ring-0 sm:h-auto sm:ring-1 sm:ring-foreground/10 sm:max-w-lg sm:rounded-lg">
         <DialogHeader>
           <DialogTitle>Add a task</DialogTitle>
           <DialogDescription>
@@ -134,7 +134,7 @@ export function NewTaskDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto px-0.5">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-0.5 sm:max-h-[60vh] sm:flex-initial">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-task-name">Task name</Label>
             <Input

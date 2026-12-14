@@ -326,7 +326,7 @@ function WorkloadPanel({
         <div className="flex flex-col gap-2.5">
           {top.map((person) => (
             <div key={person.userId} className="flex items-center gap-3">
-              <span className="w-24 shrink-0 truncate text-xs text-muted-foreground" title={person.name}>
+              <span className="w-16 shrink-0 truncate text-xs text-muted-foreground sm:w-24" title={person.name}>
                 {person.name}
               </span>
               <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-muted">
@@ -559,14 +559,14 @@ function ProjectsPanel({
                     </span>
                   )}
 
-                  <span className="flex w-24 shrink-0 items-center gap-2">
+                  <span className="flex w-16 shrink-0 items-center gap-1.5 sm:w-24 sm:gap-2">
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                       <span
                         className="block h-full rounded-full bg-primary transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     </span>
-                    <span className="w-8 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                    <span className="w-7 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:w-8">
                       {pct}%
                     </span>
                   </span>

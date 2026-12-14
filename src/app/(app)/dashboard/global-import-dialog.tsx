@@ -180,7 +180,7 @@ export function GlobalImportDialog() {
         <Upload className="size-3.5" />
         Import Tasks
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-w-full h-[100dvh] w-full rounded-none ring-0 sm:h-auto sm:ring-1 sm:ring-foreground/10 sm:max-w-lg sm:rounded-lg">
         <DialogHeader>
           <DialogTitle>Import tasks from CSV</DialogTitle>
         </DialogHeader>

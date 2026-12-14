@@ -310,7 +310,7 @@ function EditUserDialog({
         <Pencil className="size-3.5" />
         Edit
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-w-full h-[100dvh] w-full rounded-none ring-0 sm:h-auto sm:ring-1 sm:ring-foreground/10 sm:max-w-md sm:rounded-lg">
         <DialogHeader>
           <DialogTitle>Edit {user.full_name || "user"}</DialogTitle>
         </DialogHeader>

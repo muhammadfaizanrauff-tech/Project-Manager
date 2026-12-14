@@ -78,7 +78,7 @@ export function AddSubProjectButton({
         <FolderPlus className="size-3.5" />
         Add sub-assignment
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="w-full rounded-none sm:max-w-sm sm:rounded-lg">
         <DialogHeader>
           <DialogTitle>Add a sub-assignment</DialogTitle>
           <DialogDescription>

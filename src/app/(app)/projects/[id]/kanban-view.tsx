@@ -742,7 +742,7 @@ export function KanbanView({
           <div
             ref={scrollerRef}
             onScroll={measure}
-            className="board-scroll flex h-[calc(100dvh-15rem)] min-h-[26rem] overflow-x-auto overflow-y-hidden"
+            className="board-scroll flex h-[calc(100dvh-12rem)] min-h-[20rem] overflow-x-auto overflow-y-hidden sm:h-[calc(100dvh-15rem)] sm:min-h-[26rem]"
           >
             <div ref={contentRef} className="flex h-full items-stretch gap-3">
               {columns.map((column) => (

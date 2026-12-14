@@ -386,13 +386,15 @@ function ProjectCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t px-4 py-2.5 text-xs">
-        <PeopleSummary project={project} />
+        <span className="min-w-0 flex-1">
+          <PeopleSummary project={project} />
+        </span>
         <span
-          className={`flex shrink-0 items-center gap-1 ${DUE_TONE[due.tone]}`}
+          className={`flex shrink-0 items-center gap-1 text-right ${DUE_TONE[due.tone]}`}
           title={project.end_date ? formatDate(project.end_date) : undefined}
         >
           <CalendarDays className="size-3.5" />
-          {due.label}
+          <span className="truncate">{due.label}</span>
         </span>
       </div>
 
@@ -637,7 +639,7 @@ function FolderRail({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
       <FolderChip active={active === "all"} count={total} onClick={() => onChange("all")}>
         All projects
       </FolderChip>
@@ -912,7 +914,7 @@ export function ProjectsGrid({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search assignments, people…"
+            placeholder="Search assignments…"
             className="h-8 pl-8 text-sm"
           />
         </div>
@@ -929,7 +931,7 @@ export function ProjectsGrid({
         />
 
         <Select value={sort} onValueChange={(v) => setSort((v as Sort) ?? "recent")}>
-          <SelectTrigger className="h-8 w-auto min-w-0 max-w-44 text-sm">
+          <SelectTrigger className="hidden h-8 w-auto min-w-0 max-w-44 text-sm sm:flex">
             <SelectValue>
               {(v) => SORT_LABELS[v as Sort] ?? SORT_LABELS.recent}
             </SelectValue>
