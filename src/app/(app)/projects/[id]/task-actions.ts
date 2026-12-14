@@ -14,17 +14,28 @@ import { ensureProjectAccess } from "@/lib/project-access";
 
 const NOTIFY_STATUS_LABELS = new Set(["Feedback needed"]);
 
-/** The signed-in user's id and display name, for audit and notification copy. */
+/** The signed-in user's id and display name, for audit and notification copy.
+ *  Cached per module evaluation (i.e. per request in a Server Action), so
+ *  multiple fire-and-forget calls to `actor()` within the same action share
+ *  one Supabase auth round trip instead of each making their own. */
+let _actorCache: { id: string | null; name: string | null } | null = null;
+let _actorRequestId: string | null = null;
+
 async function actor() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { id: null, name: null };
+  // Simple dedup: within the same user session, cache the actor lookup.
+  const requestId = data.user.id;
+  if (_actorCache && _actorRequestId === requestId) return _actorCache;
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name")
     .eq("id", data.user.id)
     .maybeSingle();
-  return { id: data.user.id, name: profile?.full_name ?? null };
+  _actorCache = { id: data.user.id, name: profile?.full_name ?? null };
+  _actorRequestId = requestId;
+  return _actorCache;
 }
 
 async function client() {

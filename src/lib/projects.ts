@@ -135,56 +135,72 @@ export async function listProjects(): Promise<ProjectListItem[]> {
     folder_id?: string | null;
   }[];
 
-  const results: ProjectListItem[] = await Promise.all(
-    projects.map(async (p) => {
-      const [{ count: memberCount }, { data: tasks }] = await Promise.all([
-        supabase
-          .from("project_members")
-          .select("user_id", { count: "exact", head: true })
-          .eq("project_id", p.id),
-        supabase
-          .from("tasks")
-          .select("id, status_id, statuses:status_id(label)")
-          .eq("project_id", p.id),
-      ]);
+  // Batch-fetch member counts and task counts for ALL projects at once
+  // instead of N+1 per-project queries.
+  const projectIds = projects.map((p) => p.id);
 
-      const taskTotal = tasks?.length ?? 0;
-      const taskDone =
-        tasks?.filter(
-          (t) => (t.statuses as unknown as { label: string } | null)?.label === "Done",
-        ).length ?? 0;
+  const [{ data: memberCountRows }, { data: taskCountRows }] = await Promise.all([
+    supabase
+      .from("project_members")
+      .select("project_id")
+      .in("project_id", projectIds),
+    supabase
+      .from("tasks")
+      .select("project_id, status_id")
+      .in("project_id", projectIds),
+  ]);
 
-      // Mirrors can_access_project() (schema-v16.sql) exactly: admin, an
-      // org-matching sub_admin, this project's manager/member, or its creator.
-      const isAccessible =
-        profile?.role === "admin" ||
-        (profile?.role === "sub_admin" &&
-          !!p.organization_id &&
-          myOrgIds.has(p.organization_id)) ||
-        myManagedProjectIds.has(p.id) ||
-        myMemberProjectIds.has(p.id) ||
-        p.created_by === profile?.id;
+  // Aggregate member counts
+  const memberCountByProject = new Map<string, number>();
+  for (const row of memberCountRows ?? []) {
+    memberCountByProject.set(row.project_id, (memberCountByProject.get(row.project_id) ?? 0) + 1);
+  }
 
-      return {
-        id: p.id,
-        name: p.name,
-        logo_url: p.logo_url,
-        start_date: p.start_date,
-        end_date: p.end_date,
-        organization_id: p.organization_id,
-        organization_name: p.organization_id
-          ? orgNameById.get(p.organization_id) ?? null
-          : null,
-        folder_id: p.folder_id ?? null,
-        folder_name: p.folder_id ? folderNameById.get(p.folder_id) ?? null : null,
-        managers: managers.get(p.id) ?? [],
-        member_count: memberCount ?? 0,
-        task_total: taskTotal,
-        task_done: taskDone,
-        isAccessible,
-      };
-    }),
+  // Fetch done status IDs once
+  const { data: allStatuses } = await supabase.from("statuses").select("id, label");
+  const doneStatusIds = new Set(
+    (allStatuses ?? []).filter((s) => s.label === "Done").map((s) => s.id),
   );
+
+  // Aggregate task counts
+  const taskTotalByProject = new Map<string, number>();
+  const taskDoneByProject = new Map<string, number>();
+  for (const row of taskCountRows ?? []) {
+    taskTotalByProject.set(row.project_id, (taskTotalByProject.get(row.project_id) ?? 0) + 1);
+    if (row.status_id && doneStatusIds.has(row.status_id)) {
+      taskDoneByProject.set(row.project_id, (taskDoneByProject.get(row.project_id) ?? 0) + 1);
+    }
+  }
+
+  const results: ProjectListItem[] = projects.map((p) => {
+    const isAccessible =
+      profile?.role === "admin" ||
+      (profile?.role === "sub_admin" &&
+        !!p.organization_id &&
+        myOrgIds.has(p.organization_id)) ||
+      myManagedProjectIds.has(p.id) ||
+      myMemberProjectIds.has(p.id) ||
+      p.created_by === profile?.id;
+
+    return {
+      id: p.id,
+      name: p.name,
+      logo_url: p.logo_url,
+      start_date: p.start_date,
+      end_date: p.end_date,
+      organization_id: p.organization_id,
+      organization_name: p.organization_id
+        ? orgNameById.get(p.organization_id) ?? null
+        : null,
+      folder_id: p.folder_id ?? null,
+      folder_name: p.folder_id ? folderNameById.get(p.folder_id) ?? null : null,
+      managers: managers.get(p.id) ?? [],
+      member_count: memberCountByProject.get(p.id) ?? 0,
+      task_total: taskTotalByProject.get(p.id) ?? 0,
+      task_done: taskDoneByProject.get(p.id) ?? 0,
+      isAccessible,
+    };
+  });
 
   return results;
 }

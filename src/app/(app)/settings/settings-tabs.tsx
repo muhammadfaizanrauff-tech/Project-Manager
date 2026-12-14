@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState, useTransition } from "react";
 import {
   Activity,
   Building2,
@@ -8,6 +8,7 @@ import {
   Inbox,
   KeyRound,
   Link2,
+  Loader2,
   Mail,
   Palette,
   Trash2,
@@ -43,114 +44,95 @@ import { PasswordRequestsTab, type PasswordRequestRow } from "./password-request
 import { ProfileTab } from "./profile-tab";
 import { StatusesTab } from "./statuses-tab";
 import { UsersTab } from "./users-tab";
+import { fetchSettingsTabData } from "./settings-data-actions";
+
+type TabData = {
+  users?: ManagedUser[];
+  organizations?: OrganizationDetail[];
+  statuses?: { id: string; label: string; color: string; position: number }[];
+  importBatches?: ImportBatch[];
+  auditEntries?: AuditEntry[];
+  deleteRequests?: DeleteRequestRow[];
+  passwordRequests?: PasswordRequestRow[];
+  emailTemplates?: EmailTemplateRow[];
+  emailLog?: EmailLogRow[];
+  tokenRequests?: TokenRequestRow[];
+  myTokens?: TokenRow[];
+  allTokens?: TokenRow[];
+};
 
 export function SettingsTabs({
   role,
   currentUserId,
   profile,
-  users,
-  statuses,
   meetingLinks,
-  deleteRequests,
-  passwordRequests,
-  organizations,
-  importBatches,
-  auditEntries,
-  emailTemplates,
-  emailLog,
-  tokenRequests,
-  myTokens,
-  allTokens,
+  badgeCounts,
 }: {
   role: Role;
   currentUserId: string;
   profile: { fullName: string; email: string };
-  users: ManagedUser[];
-  statuses: { id: string; label: string; color: string; position: number }[];
   meetingLinks: { id: string; label: string; url: string }[];
-  deleteRequests: DeleteRequestRow[];
-  passwordRequests: PasswordRequestRow[];
-  organizations: OrganizationDetail[];
-  importBatches: ImportBatch[];
-  auditEntries: AuditEntry[];
-  emailTemplates: EmailTemplateRow[];
-  emailLog: EmailLogRow[];
-  tokenRequests: TokenRequestRow[];
-  myTokens: TokenRow[];
-  allTokens: TokenRow[];
+  badgeCounts: { imports: number; deleteRequests: number; passwordRequests: number };
 }) {
   const canManageUsers = role === "admin" || role === "sub_admin" || role === "manager";
   const isAdmin = role === "admin";
-  // Organizations, Delete Requests and the Email Inbox are all org-scoped
-  // for a Sub-Admin now (schema-v18.sql) — Statuses, Password Requests and
-  // Email Templates stay Admin-only, because they're either workspace-wide
-  // shared config or carry a credential, not organization-scoped data.
   const canManageOrg = isAdmin || role === "sub_admin";
   const [tab, setTab] = useState("profile");
+  const [loadedTabs, setLoadedTabs] = useState<Record<string, TabData>>({});
+  const [pending, startTransition] = useTransition();
 
-  // Declared once and rendered two ways. Ordered in three runs — yours, then
-  // the workspace you administer, then the queues awaiting your approval.
+  const loadTab = useCallback(
+    (tabId: string) => {
+      if (tabId === "profile" || tabId === "meetings") return;
+      if (loadedTabs[tabId]) return;
+      startTransition(async () => {
+        const data = await fetchSettingsTabData(tabId);
+        setLoadedTabs((prev) => ({ ...prev, [tabId]: data as TabData }));
+      });
+    },
+    [loadedTabs],
+  );
+
+  const handleTabChange = useCallback(
+    (v: string) => {
+      if (!v) return;
+      setTab(v);
+      loadTab(v);
+    },
+    [loadTab],
+  );
+
+  const tabData = loadedTabs[tab] ?? {};
+
   const tabs = [
     { value: "profile", label: "Profile", icon: User, show: true, count: 0 },
     { value: "activity", label: "My Activity", icon: Activity, show: true, count: 0 },
-
-    {
-      value: "organizations",
-      label: "Organizations",
-      icon: Building2,
-      show: canManageOrg,
-      count: 0,
-    },
+    { value: "organizations", label: "Organizations", icon: Building2, show: canManageOrg, count: 0 },
     { value: "users", label: "Users", icon: Users, show: canManageUsers, count: 0 },
     { value: "statuses", label: "Statuses", icon: Palette, show: isAdmin, count: 0 },
     { value: "meetings", label: "Meeting Links", icon: Video, show: true, count: 0 },
     { value: "integrations", label: "Integrations", icon: Link2, show: true, count: 0 },
-
-    {
-      value: "imports",
-      label: "Import History",
-      icon: FileUp,
-      show: canManageUsers,
-      count: importBatches.length,
-    },
-    {
-      value: "delete-requests",
-      label: "Delete Requests",
-      icon: Trash2,
-      show: canManageOrg,
-      count: deleteRequests.length,
-    },
-    {
-      value: "password-requests",
-      label: "Password Requests",
-      icon: KeyRound,
-      show: isAdmin,
-      count: passwordRequests.length,
-    },
+    { value: "imports", label: "Import History", icon: FileUp, show: canManageUsers, count: badgeCounts.imports },
+    { value: "delete-requests", label: "Delete Requests", icon: Trash2, show: canManageOrg, count: badgeCounts.deleteRequests },
+    { value: "password-requests", label: "Password Requests", icon: KeyRound, show: isAdmin, count: badgeCounts.passwordRequests },
   ].filter((t) => t.show);
 
-  // Kept off the main ribbon and rendered as their own row above it — with
-  // nine other tabs already filling the strip on everything but the widest
-  // screens, these two were the ones that wrapped to a second line, and that
-  // second line overlapped the content below (the per-tab action button).
-  // A second, separate TabsList can never overlap the first one.
   const emailTabs = [
     { value: "email-templates", label: "Email Templates", icon: Mail, show: isAdmin, count: 0 },
     { value: "email-inbox", label: "Email Inbox", icon: Inbox, show: canManageOrg, count: 0 },
   ].filter((t) => t.show);
 
+  const loadingPlaceholder = pending && !loadedTabs[tab] && tab !== "profile" && tab !== "meetings" ? (
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="size-5 animate-spin text-muted-foreground" />
+    </div>
+  ) : null;
+
   return (
-    <Tabs value={tab} onValueChange={(v) => v && setTab(String(v))}>
-      {/* Below sm this is a picker, not a tab strip. Nine tabs fit no strip a
-          phone can show: wrapping them buried the settings under five rows of
-          buttons, and scrolling them sideways collapsed the labels on top of
-          each other, because TabsList pins itself to h-8 and nine tabs do not
-          fit in 32px. A picker is one row at any width. */}
+    <Tabs value={tab} onValueChange={handleTabChange}>
       <div className="sm:hidden">
-        <Select value={tab} onValueChange={(v) => v && setTab(String(v))}>
+        <Select value={tab} onValueChange={(v) => v && handleTabChange(v)}>
           <SelectTrigger className="w-full" aria-label="Settings section">
-            {/* Base UI renders the raw value without children, which here is
-                the tab's slug rather than its name. */}
             <SelectValue>
               {(v) =>
                 [...tabs, ...emailTabs].find((t) => t.value === v)?.label ?? String(v ?? "")
@@ -198,56 +180,62 @@ export function SettingsTabs({
 
       {canManageOrg && (
         <TabsContent value="organizations" className="pt-4">
-          <OrganizationsTab
-            organizations={organizations}
-            people={users.map((u) => ({ id: u.id, full_name: u.full_name, role: u.role }))}
-            canCreateOrDelete={isAdmin}
-          />
+          {loadingPlaceholder ?? (
+            <OrganizationsTab
+              organizations={tabData.organizations ?? []}
+              people={(tabData.users ?? []).map((u: ManagedUser) => ({ id: u.id, full_name: u.full_name, role: u.role }))}
+              canCreateOrDelete={isAdmin}
+            />
+          )}
         </TabsContent>
       )}
 
       {canManageUsers && (
         <TabsContent value="users" className="pt-4">
-          <UsersTab
-            role={role as "admin" | "sub_admin" | "manager"}
-            currentUserId={currentUserId}
-            users={users}
-            organizations={organizations.map((o) => ({ id: o.id, name: o.name }))}
-          />
+          {loadingPlaceholder ?? (
+            <UsersTab
+              role={role as "admin" | "sub_admin" | "manager"}
+              currentUserId={currentUserId}
+              users={tabData.users ?? []}
+              organizations={(tabData.organizations ?? []).map((o: OrganizationDetail) => ({ id: o.id, name: o.name }))}
+            />
+          )}
         </TabsContent>
       )}
 
       <TabsContent value="activity" className="pt-4">
-        <ActivityTab
-          entries={auditEntries}
-          isAdmin={isAdmin}
-          people={users
-            .filter((u) => u.id !== currentUserId)
-            .map((u) => ({ id: u.id, full_name: u.full_name, role: u.role }))}
-        />
+        {loadingPlaceholder ?? (
+          <ActivityTab
+            entries={tabData.auditEntries ?? []}
+            isAdmin={isAdmin}
+            people={(tabData.users ?? [])
+              .filter((u: ManagedUser) => u.id !== currentUserId)
+              .map((u: ManagedUser) => ({ id: u.id, full_name: u.full_name, role: u.role }))}
+          />
+        )}
       </TabsContent>
 
       {canManageUsers && (
         <TabsContent value="imports" className="pt-4">
-          <ImportsTab batches={importBatches} />
+          {loadingPlaceholder ?? <ImportsTab batches={tabData.importBatches ?? []} />}
         </TabsContent>
       )}
 
       {isAdmin && (
         <TabsContent value="statuses" className="pt-4">
-          <StatusesTab statuses={statuses} />
+          {loadingPlaceholder ?? <StatusesTab statuses={tabData.statuses ?? []} />}
         </TabsContent>
       )}
 
       {canManageOrg && (
         <TabsContent value="delete-requests" className="pt-4">
-          <DeleteRequestsTab requests={deleteRequests} />
+          {loadingPlaceholder ?? <DeleteRequestsTab requests={(tabData.deleteRequests ?? []) as unknown as DeleteRequestRow[]} />}
         </TabsContent>
       )}
 
       {isAdmin && (
         <TabsContent value="password-requests" className="pt-4">
-          <PasswordRequestsTab requests={passwordRequests} />
+          {loadingPlaceholder ?? <PasswordRequestsTab requests={(tabData.passwordRequests ?? []) as unknown as PasswordRequestRow[]} />}
         </TabsContent>
       )}
 
@@ -256,24 +244,26 @@ export function SettingsTabs({
       </TabsContent>
 
       <TabsContent value="integrations" className="pt-4">
-        <IntegrationsTab
-          role={role}
-          requests={tokenRequests}
-          tokens={myTokens}
-          allTokens={allTokens}
-          users={users.map((u) => ({ id: u.id, full_name: u.full_name }))}
-        />
+        {loadingPlaceholder ?? (
+          <IntegrationsTab
+            role={role}
+            requests={(tabData.tokenRequests ?? []) as unknown as TokenRequestRow[]}
+            tokens={(tabData.myTokens ?? []) as unknown as TokenRow[]}
+            allTokens={(tabData.allTokens ?? []) as unknown as TokenRow[]}
+            users={(tabData.users ?? []).map((u: ManagedUser) => ({ id: u.id, full_name: u.full_name }))}
+          />
+        )}
       </TabsContent>
 
       {isAdmin && (
         <TabsContent value="email-templates" className="pt-4">
-          <EmailTemplatesTab templates={emailTemplates} />
+          {loadingPlaceholder ?? <EmailTemplatesTab templates={tabData.emailTemplates ?? []} />}
         </TabsContent>
       )}
 
       {canManageOrg && (
         <TabsContent value="email-inbox" className="pt-4">
-          <EmailInboxTab entries={emailLog} />
+          {loadingPlaceholder ?? <EmailInboxTab entries={(tabData.emailLog ?? []) as unknown as EmailLogRow[]} />}
         </TabsContent>
       )}
     </Tabs>

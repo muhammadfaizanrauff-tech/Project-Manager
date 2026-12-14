@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/app-shell";
-import { getCurrentProfile, isImpersonating, requireUser } from "@/lib/auth";
+import { isImpersonating, requireUserAndProfile } from "@/lib/auth";
 import { listFavoriteProjects } from "@/lib/favorites";
 import { countUnreadNotifications } from "@/lib/notifications";
 
@@ -8,9 +8,8 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireUser();
-  const [profile, favorites, impersonating, unreadCount] = await Promise.all([
-    getCurrentProfile(),
+  const { user, profile } = await requireUserAndProfile();
+  const [favorites, impersonating, unreadCount] = await Promise.all([
     listFavoriteProjects(user.id),
     isImpersonating(),
     countUnreadNotifications(),

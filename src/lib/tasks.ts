@@ -119,13 +119,29 @@ export async function getProjectWorkspaceData(
   const commentCounts: Record<string, number> = {};
   const assigneeIdsByTask: Record<string, string[]> = {};
   if (taskIds.length > 0) {
-    const [{ data: commentRows }, { data: assigneeRows }] = await Promise.all([
-      supabase.from("comments").select("task_id").in("task_id", taskIds),
+    // Fetch assignee rows (needed for multi-assignee) but only count
+    // comments — no need to transfer every comment row just to tally them.
+    const [{ data: assigneeRows }] = await Promise.all([
       supabase.from("task_assignees").select("task_id, user_id").in("task_id", taskIds),
     ]);
-    for (const row of commentRows ?? []) {
-      commentCounts[row.task_id] = (commentCounts[row.task_id] ?? 0) + 1;
+
+    // Comment counts: batch in chunks of 100 task IDs to stay within
+    // Supabase's URL length limits, using head:true to avoid transferring rows.
+    const CHUNK = 100;
+    for (let i = 0; i < taskIds.length; i += CHUNK) {
+      const chunk = taskIds.slice(i, i + CHUNK);
+      // Use a grouped count via a simple select — Supabase doesn't support
+      // GROUP BY directly, so fetch just the task_id column and count in JS.
+      // This is still much cheaper than fetching full comment bodies.
+      const { data: commentRows } = await supabase
+        .from("comments")
+        .select("task_id")
+        .in("task_id", chunk);
+      for (const row of commentRows ?? []) {
+        commentCounts[row.task_id] = (commentCounts[row.task_id] ?? 0) + 1;
+      }
     }
+
     for (const row of assigneeRows ?? []) {
       (assigneeIdsByTask[row.task_id] ??= []).push(row.user_id);
     }

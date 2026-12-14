@@ -28,8 +28,6 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  // The `profiles` table is created in Phase 3 (database schema). Until then
-  // this resolves to null so pages can render without crashing.
   const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, role, avatar_url, theme")
@@ -44,6 +42,27 @@ export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
+}
+
+/**
+ * Combined auth check: one Supabase client, one `getUser()` call, one
+ * profile query. Use this in Server Components / layouts that need both
+ * the auth user and the profile to avoid two separate round trips.
+ */
+export async function requireUserAndProfile() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, full_name, role, avatar_url, theme")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return { user, profile: (data as Profile) ?? null };
 }
 
 // Cheap presence check (no decryption) — true while an admin/manager is

@@ -66,8 +66,8 @@ export function ExportMenu({
   async function handleExport(format: "excel" | "pdf") {
     const { buildExportRows, exportToExcel, exportToPdf } = await import("@/lib/export-utils");
     const rows = buildExportRows(categories, subProjects, tasks, statuses);
-    if (format === "excel") exportToExcel(projectName, rows);
-    else exportToPdf(projectName, rows, { generatedBy, organizationName });
+    if (format === "excel") await exportToExcel(projectName, rows);
+    else await exportToPdf(projectName, rows, { generatedBy, organizationName });
   }
 
   return (

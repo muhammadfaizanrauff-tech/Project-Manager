@@ -105,7 +105,8 @@ export async function getDashboardData(): Promise<DashboardData> {
     supabase.from("projects").select("id, name, organization_id"),
     supabase
       .from("tasks")
-      .select("id, name, project_id, status_id, due_date, assignee_id, priority, created_at, updated_at"),
+      .select("id, name, project_id, status_id, due_date, assignee_id, priority, created_at, updated_at")
+      .limit(10000),
     supabase.from("statuses").select("id, label, color, position").order("position"),
     supabase.from("profiles").select("id, full_name"),
     supabase.from("project_members").select("project_id"),

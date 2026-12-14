@@ -1,7 +1,3 @@
-import * as XLSX from "xlsx";
-import jsPDF from "jspdf";
-import autoTable, { type CellHookData } from "jspdf-autotable";
-
 import { accentFor } from "@/lib/colors";
 import { LOGO_PNG_BASE64 } from "@/lib/logo-base64";
 import type { CategoryRecord, Status, SubProjectRecord, TaskRecord } from "@/lib/tasks";
@@ -63,7 +59,8 @@ export function buildExportRows(
     });
 }
 
-export function exportToExcel(projectName: string, rows: ExportRow[]) {
+export async function exportToExcel(projectName: string, rows: ExportRow[]) {
+  const XLSX = await import("xlsx");
   const sheetData = rows.map((r) => ({
     "#": r.serial,
     "Sub-Assignment": r.subProject,
@@ -173,11 +170,14 @@ function groupBySubProjectThenCategory(rows: ExportRow[]): PdfSubSection[] {
  * colour configured in Settings → Statuses. Every page is stamped with who
  * generated it and when.
  */
-export function exportToPdf(
+export async function exportToPdf(
   projectName: string,
   rows: ExportRow[],
   options: { generatedBy?: string | null; organizationName?: string | null } = {},
 ) {
+  const { default: jsPDF } = await import("jspdf");
+  const { default: autoTable } = await import("jspdf-autotable");
+  type CellHookData = Parameters<NonNullable<Parameters<typeof autoTable>[1]["didParseCell"]>>[0];
   const doc = new jsPDF({ orientation: "landscape" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
