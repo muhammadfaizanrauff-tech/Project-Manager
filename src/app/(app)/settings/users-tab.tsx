@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Eye, EyeOff, Loader2, LogIn, Pencil, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Info, Loader2, LogIn, Pencil, Plus, Trash2 } from "lucide-react";
 
 import {
   AlertDialog,
@@ -95,6 +95,7 @@ function AddUserDialog({
   const [newRole, setNewRole] = useState<"sub_admin" | "manager" | "member">("member");
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function reset() {
@@ -131,9 +132,7 @@ function AddUserDialog({
       });
       if ("error" in result) setError(result.error ?? "Could not create user.");
       else {
-        reset();
-        setOpen(false);
-        window.location.reload();
+        setShowSuccess(true);
       }
     });
   }
@@ -145,83 +144,133 @@ function AddUserDialog({
         Add user
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add a user</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label>Full name</Label>
-            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Email (this is their username)</Label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Initial password</Label>
-            <Input
-              type="text"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          {(role === "admin" || role === "sub_admin") && (
-            <div className="flex flex-col gap-1.5">
-              <Label>Role</Label>
-              <Select value={newRole} onValueChange={(v) => setNewRole(v as typeof newRole)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue>
-                    {(v) => ROLE_OPTION_LABELS[v as string] ?? String(v ?? "")}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sub_admin">Sub-Admin</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="member">Member</SelectItem>
-                </SelectContent>
-              </Select>
+        {showSuccess ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <CheckCircle2 className="size-5 text-emerald-500" />
+                User created
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-muted-foreground">
+                <strong>{fullName}</strong> can now sign in with their email and password.
+              </p>
+              <div className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300">
+                  <Info className="size-4" />
+                  Next step: Add them to assignments
+                </p>
+                <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-400">
+                  This user is in your organization but doesn&apos;t have access to any assignments
+                  yet. Go to an assignment&apos;s settings and add them as a <strong>member</strong>{" "}
+                  or <strong>manager</strong> so they can see and work on tasks.
+                </p>
+              </div>
             </div>
-          )}
-          {role === "admin" && (
-            <div className="flex flex-col gap-1.5">
-              <Label className="flex items-center gap-1.5">
-                Organizations
-                <HelpTip topic="organizations">
-                  Which companies this person belongs to. It decides who can see them when
-                  staffing an assignment, you can change it later from Edit.
-                </HelpTip>
-              </Label>
-              <MultiSelect
-                options={organizations.map((o) => ({ value: o.id, label: o.name }))}
-                selected={organizationIds}
-                onChange={setOrganizationIds}
-                placeholder="Select one or more organizations"
-              />
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  reset();
+                  setShowSuccess(false);
+                }}
+              >
+                Add another
+              </Button>
+              <Button
+                onClick={() => {
+                  reset();
+                  setShowSuccess(false);
+                  setOpen(false);
+                  window.location.reload();
+                }}
+              >
+                Done
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Add a user</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label>Full name</Label>
+                <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Email (this is their username)</Label>
+                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Initial password</Label>
+                <Input
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              {(role === "admin" || role === "sub_admin") && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Role</Label>
+                  <Select value={newRole} onValueChange={(v) => setNewRole(v as typeof newRole)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue>
+                        {(v) => ROLE_OPTION_LABELS[v as string] ?? String(v ?? "")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sub_admin">Sub-Admin</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="member">Member</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {role === "admin" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label className="flex items-center gap-1.5">
+                    Organizations
+                    <HelpTip topic="organizations">
+                      Which companies this person belongs to. It decides who can see them when
+                      staffing an assignment, you can change it later from Edit.
+                    </HelpTip>
+                  </Label>
+                  <MultiSelect
+                    options={organizations.map((o) => ({ value: o.id, label: o.name }))}
+                    selected={organizationIds}
+                    onChange={setOrganizationIds}
+                    placeholder="Select one or more organizations"
+                  />
+                </div>
+              )}
+              {role === "manager" && (
+                <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  New users you create join <strong>your organizations</strong> automatically, and
+                  are always Members.
+                </p>
+              )}
+              {role === "sub_admin" && (
+                <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  New users you create join <strong>your organizations</strong> automatically.
+                </p>
+              )}
+              {error && (
+                <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
             </div>
-          )}
-          {role === "manager" && (
-            <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              New users you create join <strong>your organizations</strong> automatically, and are
-              always Members.
-            </p>
-          )}
-          {role === "sub_admin" && (
-            <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              New users you create join <strong>your organizations</strong> automatically.
-            </p>
-          )}
-          {error && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
-        <DialogFooter>
-          <Button onClick={handleSubmit} disabled={pending}>
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            Create user
-          </Button>
-        </DialogFooter>
+            <DialogFooter>
+              <Button onClick={handleSubmit} disabled={pending}>
+                {pending && <Loader2 className="size-4 animate-spin" />}
+                Create user
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
