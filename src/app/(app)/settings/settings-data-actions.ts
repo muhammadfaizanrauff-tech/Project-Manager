@@ -19,14 +19,20 @@ export async function fetchSettingsTabData(tabId: string) {
 
   switch (tabId) {
     case "users": {
-      if (!isStaff || !user) return { users: [] };
-      const users = await listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager");
-      return { users };
+      if (!isStaff || !user) return { users: [], organizations: [] };
+      const [users, organizations] = await Promise.all([
+        listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager"),
+        canManageOrg ? listOrganizationsWithMembers() : Promise.resolve([]),
+      ]);
+      return { users, organizations };
     }
     case "organizations": {
-      if (!canManageOrg) return { organizations: [] };
-      const organizations = await listOrganizationsWithMembers();
-      return { organizations };
+      if (!canManageOrg) return { organizations: [], users: [] };
+      const [organizations, users] = await Promise.all([
+        listOrganizationsWithMembers(),
+        user ? listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager") : Promise.resolve([]),
+      ]);
+      return { organizations, users };
     }
     case "statuses": {
       if (!isAdmin) return { statuses: [] };
@@ -39,8 +45,13 @@ export async function fetchSettingsTabData(tabId: string) {
       return { importBatches };
     }
     case "activity": {
-      const auditEntries = await listMyAudit();
-      return { auditEntries };
+      const [auditEntries, activityUsers] = await Promise.all([
+        listMyAudit(),
+        isStaff && user
+          ? listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager")
+          : Promise.resolve([]),
+      ]);
+      return { auditEntries, users: activityUsers };
     }
     case "delete-requests": {
       if (!canManageOrg) return { deleteRequests: [] };
@@ -71,27 +82,35 @@ export async function fetchSettingsTabData(tabId: string) {
       return { emailLog };
     }
     case "integrations": {
-      const tokenRequests = isAdmin
-        ? (await supabase
-            .from("integration_token_requests")
-            .select("id, name, access_level, reason, created_at, requester:requested_by(full_name)")
-            .eq("status", "pending")
-            .order("created_at")).data ?? []
-        : [];
-      const myTokens = user
-        ? (await supabase
-            .from("integration_tokens")
-            .select("id, name, prefix, access_level, last_used_at, revoked_at, created_at, owner:user_id(id, full_name)")
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false })).data ?? []
-        : [];
-      const allTokens = isAdmin
-        ? (await supabase
-            .from("integration_tokens")
-            .select("id, name, prefix, access_level, last_used_at, revoked_at, created_at, owner:user_id(id, full_name)")
-            .order("created_at", { ascending: false })).data ?? []
-        : [];
-      return { tokenRequests, myTokens, allTokens };
+      const [tokenRequests, myTokens, allTokens, intUsers] = await Promise.all([
+        isAdmin
+          ? supabase
+              .from("integration_token_requests")
+              .select("id, name, access_level, reason, created_at, requester:requested_by(full_name)")
+              .eq("status", "pending")
+              .order("created_at")
+              .then((r) => r.data ?? [])
+          : Promise.resolve([]),
+        user
+          ? supabase
+              .from("integration_tokens")
+              .select("id, name, prefix, access_level, last_used_at, revoked_at, created_at, owner:user_id(id, full_name)")
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false })
+              .then((r) => r.data ?? [])
+          : Promise.resolve([]),
+        isAdmin
+          ? supabase
+              .from("integration_tokens")
+              .select("id, name, prefix, access_level, last_used_at, revoked_at, created_at, owner:user_id(id, full_name)")
+              .order("created_at", { ascending: false })
+              .then((r) => r.data ?? [])
+          : Promise.resolve([]),
+        isStaff && user
+          ? listManagedUsers(user.id, role as "admin" | "sub_admin" | "manager")
+          : Promise.resolve([]),
+      ]);
+      return { tokenRequests, myTokens, allTokens, users: intUsers };
     }
     default:
       return {};
