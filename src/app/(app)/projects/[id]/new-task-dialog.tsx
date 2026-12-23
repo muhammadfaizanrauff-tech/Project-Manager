@@ -36,6 +36,17 @@ const NO_STATUS = "__none__";
  * Nothing is written until that button is pressed, so a half-filled form can be
  * abandoned without leaving an empty task behind.
  */
+function defaultDueDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultDueTime(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export function NewTaskDialog({
   projectId,
   categoryId,
@@ -43,6 +54,7 @@ export function NewTaskDialog({
   statuses,
   members,
   orgPeople,
+  currentUserId,
   initialName,
   open,
   onOpenChange,
@@ -57,6 +69,7 @@ export function NewTaskDialog({
   /** Everyone in the project's organization, offered only to managers+ —
    *  see TaskSheet for the same pattern. */
   orgPeople?: AssignablePerson[];
+  currentUserId?: string;
   /** Whatever was already typed into the quick-add box, carried over. */
   initialName?: string;
   open: boolean;
@@ -67,9 +80,11 @@ export function NewTaskDialog({
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<"high" | "medium" | "low">("medium");
   const [statusId, setStatusId] = useState<string>(NO_STATUS);
-  const [dueDate, setDueDate] = useState("");
-  const [dueTime, setDueTime] = useState("");
-  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [dueDate, setDueDate] = useState(defaultDueDate);
+  const [dueTime, setDueTime] = useState(defaultDueTime);
+  const [assigneeIds, setAssigneeIds] = useState<string[]>(() =>
+    currentUserId ? [currentUserId] : [],
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -83,9 +98,9 @@ export function NewTaskDialog({
     setDescription("");
     setPriority("medium");
     setStatusId(NO_STATUS);
-    setDueDate("");
-    setDueTime("");
-    setAssigneeIds([]);
+    setDueDate(defaultDueDate());
+    setDueTime(defaultDueTime());
+    setAssigneeIds(currentUserId ? [currentUserId] : []);
     setError(null);
   }
 

@@ -211,6 +211,7 @@ export default async function ProjectDetailPage({
         importBatches={importBatches}
         initialTaskId={initialTaskId}
         initialImportBatchId={initialImportBatchId}
+        currentUserId={profile?.id ?? ""}
         currentUserName={profile?.full_name ?? null}
         organizationName={project.organization_name}
       />

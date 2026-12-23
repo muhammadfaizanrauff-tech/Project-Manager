@@ -306,7 +306,7 @@ export async function createTask(
   }
 
   revalidatePath(`/projects/${projectId}`);
-  return { data: { ...data, assignee_ids: allAssignees } };
+  return { data: { ...data, assignee_ids: allAssignees, subtask_total: 0, subtask_done: 0 } };
 }
 
 async function notifyNewAssignment(

@@ -27,7 +27,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarDays, ChevronLeft, ChevronRight, MessageSquare, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ListChecks, MessageSquare, Plus } from "lucide-react";
 
 import { PriorityChip } from "@/components/task-chips";
 import { upsertById } from "@/lib/utils";
@@ -123,6 +123,12 @@ function TaskCard({
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <PriorityChip priority={task.priority} />
         <span className="flex items-center gap-2">
+          {task.subtask_total > 0 && (
+            <span className={`flex items-center gap-0.5 ${task.subtask_done === task.subtask_total ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+              <ListChecks className="size-3.5" />
+              {task.subtask_done}/{task.subtask_total}
+            </span>
+          )}
           {commentCount > 0 && (
             <span className="flex items-center gap-1">
               <MessageSquare className="size-3.5" />

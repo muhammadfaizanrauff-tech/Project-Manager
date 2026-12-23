@@ -49,6 +49,7 @@ export function ProjectWorkspace({
   importBatches,
   initialTaskId,
   initialImportBatchId,
+  currentUserId,
   currentUserName,
   organizationName,
 }: {
@@ -84,6 +85,7 @@ export function ProjectWorkspace({
   importBatches: ImportBatch[];
   initialTaskId?: string;
   initialImportBatchId?: string;
+  currentUserId: string;
   currentUserName: string | null;
   organizationName: string | null;
 }) {
@@ -125,6 +127,8 @@ export function ProjectWorkspace({
               ...incoming,
               assignee_ids:
                 existing?.assignee_ids ?? (incoming.assignee_id ? [incoming.assignee_id] : []),
+              subtask_total: existing?.subtask_total ?? 0,
+              subtask_done: existing?.subtask_done ?? 0,
             });
           });
         },
@@ -279,6 +283,7 @@ export function ProjectWorkspace({
           onTasksChange={setTasks}
           onTaskUpdate={updateTaskLocal}
           onOpenTask={handleOpenTask}
+          currentUserId={currentUserId}
           importBatches={importBatches}
           initialImportBatchId={initialImportBatchId}
         />

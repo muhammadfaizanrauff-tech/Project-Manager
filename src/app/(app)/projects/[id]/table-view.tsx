@@ -30,6 +30,7 @@ import {
   ChevronDown,
   Clock,
   GripVertical,
+  ListChecks,
   MessageSquare,
   MoreHorizontal,
   Palette,
@@ -158,14 +159,22 @@ const TaskRow = memo(function TaskRow({
         })}
       </td>
       <td className="px-3 py-2">
-        <button
-          className={`text-left font-medium transition-colors hover:text-primary ${
-            isDone ? "line-through decoration-muted-foreground/50" : ""
-          }`}
-          onClick={() => onOpenTask(task)}
-        >
-          {task.name}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            className={`text-left font-medium transition-colors hover:text-primary ${
+              isDone ? "line-through decoration-muted-foreground/50" : ""
+            }`}
+            onClick={() => onOpenTask(task)}
+          >
+            {task.name}
+          </button>
+          {task.subtask_total > 0 && (
+            <span className={`flex shrink-0 items-center gap-0.5 text-[11px] ${task.subtask_done === task.subtask_total ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+              <ListChecks className="size-3" />
+              {task.subtask_done}/{task.subtask_total}
+            </span>
+          )}
+        </div>
       </td>
       {visibleColumns.has("description") && (
         <td className="max-w-56 truncate px-3 py-2 text-muted-foreground">
@@ -345,6 +354,12 @@ const TaskCard = memo(function TaskCard({
             onChange={(e) => onPatch(task, { due_date: e.target.value || null })}
             className="h-7 w-auto min-w-0 shrink px-1.5 text-xs"
           />
+        )}
+        {task.subtask_total > 0 && (
+          <span className={`flex h-7 items-center gap-0.5 text-xs ${task.subtask_done === task.subtask_total ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+            <ListChecks className="size-3.5" />
+            {task.subtask_done}/{task.subtask_total}
+          </span>
         )}
         {visibleColumns.has("comments") && (
           <button
@@ -696,6 +711,7 @@ export function TableView({
   statuses,
   members,
   orgPeople,
+  currentUserId,
   canDelete,
   canDeleteStructure,
   canReorderStructure,
@@ -719,6 +735,7 @@ export function TableView({
   /** Everyone in the project's organization — passed only for managers+, who
    *  get this instead of `members` in every assignee picker on this page. */
   orgPeople?: AssignablePerson[];
+  currentUserId?: string;
   /** Tasks and comments: manager, sub_admin or admin. */
   canDelete: boolean;
   /** Sub-assignments and categories: Admin/Sub-Admin only
@@ -1726,6 +1743,7 @@ export function TableView({
           statuses={statuses}
           members={members}
           orgPeople={orgPeople}
+          currentUserId={currentUserId}
           initialName={newTaskName[addTaskTo.id] ?? ""}
           open
           onOpenChange={(open) => {

@@ -34,6 +34,8 @@ export type TaskRecord = {
   recurrence: "none" | "daily" | "weekly" | "monthly";
   /** Set when the task arrived through a CSV/Excel import (schema-v10.sql). */
   import_batch_id: string | null;
+  subtask_total: number;
+  subtask_done: number;
 };
 
 export type CategoryRecord = {
@@ -118,21 +120,26 @@ export async function getProjectWorkspaceData(
   const taskIds = (tasksRes.data ?? []).map((t) => t.id);
   const commentCounts: Record<string, number> = {};
   const assigneeIdsByTask: Record<string, string[]> = {};
+  const subtaskTotals: Record<string, number> = {};
+  const subtaskDone: Record<string, number> = {};
   if (taskIds.length > 0) {
     // Fetch assignee rows (needed for multi-assignee) but only count
     // comments — no need to transfer every comment row just to tally them.
-    const [{ data: assigneeRows }] = await Promise.all([
+    const [{ data: assigneeRows }, { data: subtaskRows }] = await Promise.all([
       supabase.from("task_assignees").select("task_id, user_id").in("task_id", taskIds),
+      supabase.from("subtasks").select("task_id, is_done").in("task_id", taskIds),
     ]);
+
+    for (const row of subtaskRows ?? []) {
+      subtaskTotals[row.task_id] = (subtaskTotals[row.task_id] ?? 0) + 1;
+      if (row.is_done) subtaskDone[row.task_id] = (subtaskDone[row.task_id] ?? 0) + 1;
+    }
 
     // Comment counts: batch in chunks of 100 task IDs to stay within
     // Supabase's URL length limits, using head:true to avoid transferring rows.
     const CHUNK = 100;
     for (let i = 0; i < taskIds.length; i += CHUNK) {
       const chunk = taskIds.slice(i, i + CHUNK);
-      // Use a grouped count via a simple select — Supabase doesn't support
-      // GROUP BY directly, so fetch just the task_id column and count in JS.
-      // This is still much cheaper than fetching full comment bodies.
       const { data: commentRows } = await supabase
         .from("comments")
         .select("task_id")
@@ -158,6 +165,8 @@ export async function getProjectWorkspaceData(
   const tasks = (tasksRes.data ?? []).map((t) => ({
     ...t,
     assignee_ids: assigneeIdsByTask[t.id] ?? (t.assignee_id ? [t.assignee_id] : []),
+    subtask_total: subtaskTotals[t.id] ?? 0,
+    subtask_done: subtaskDone[t.id] ?? 0,
   }));
 
   return {

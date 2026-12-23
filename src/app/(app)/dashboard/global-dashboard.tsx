@@ -37,6 +37,7 @@ function Panel({
   help,
   topic,
   action,
+  href,
   children,
   className = "",
   delay = 0,
@@ -45,6 +46,7 @@ function Panel({
   help: React.ReactNode;
   topic?: string;
   action?: React.ReactNode;
+  href?: string;
   children: React.ReactNode;
   className?: string;
   delay?: number;
@@ -57,7 +59,14 @@ function Panel({
             {title}
             <HelpTip topic={topic}>{help}</HelpTip>
           </p>
-          {action}
+          <div className="flex items-center gap-2">
+            {action}
+            {href && (
+              <Link href={href} className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                View all <ArrowRight className="size-3" />
+              </Link>
+            )}
+          </div>
         </div>
         {children}
       </Card>
@@ -74,6 +83,7 @@ function StatCard({
   hint,
   help,
   topic,
+  href,
   delay = 0,
 }: {
   label: string;
@@ -84,11 +94,9 @@ function StatCard({
   hint?: string;
   help: React.ReactNode;
   topic?: string;
+  href?: string;
   delay?: number;
 }) {
-  // The tone lives in the icon alone. The gradient bar that used to cap these
-  // cards was the loudest thing on the dashboard, and Notion has no such device
-  // — a number is allowed to just be a number.
   const iconTone =
     tone === "warning"
       ? "text-[#d9730d]"
@@ -96,19 +104,30 @@ function StatCard({
         ? "text-[#448361] dark:text-[#4dab9a]"
         : "text-primary";
 
+  const content = (
+    <Card className={`gap-1.5 rounded-md p-4 shadow-none${href ? " transition-colors hover:bg-accent/60" : ""}`}>
+      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <Icon className={`size-3.5 ${iconTone}`} />
+        {label}
+        <HelpTip topic={topic}>{help}</HelpTip>
+        {href && <ArrowRight className="ml-auto size-3 opacity-0 transition-opacity group-hover/stat:opacity-60" />}
+      </div>
+      <p className="text-3xl font-semibold tracking-tight">
+        <AnimatedNumber value={value} suffix={suffix} />
+      </p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </Card>
+  );
+
   return (
     <FadeIn delay={delay} y={12}>
-      <Card className="gap-1.5 rounded-md p-4 shadow-none">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Icon className={`size-3.5 ${iconTone}`} />
-          {label}
-          <HelpTip topic={topic}>{help}</HelpTip>
-        </div>
-        <p className="text-3xl font-semibold tracking-tight">
-          <AnimatedNumber value={value} suffix={suffix} />
-        </p>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      </Card>
+      {href ? (
+        <Link href={href} className="group/stat block">
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
     </FadeIn>
   );
 }
@@ -129,13 +148,14 @@ const PRIORITY_DOT: Record<MyTask["priority"], string> = {
   low: "bg-emerald-500",
 };
 
-function MyTasksPanel({ tasks, delay }: { tasks: MyTask[]; delay: number }) {
+function MyTasksPanel({ tasks, delay, href }: { tasks: MyTask[]; delay: number; href?: string }) {
   return (
     <Panel
       title="My tasks"
       topic="dashboard"
       help="Everything currently assigned to you that isn't finished, most urgent first. Overdue rises to the top."
       delay={delay}
+      href={href}
     >
       {tasks.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
@@ -258,9 +278,11 @@ const PRIORITY_META = {
 function PriorityPanel({
   breakdown,
   delay,
+  href,
 }: {
   breakdown: DashboardData["priorityBreakdown"];
   delay: number;
+  href?: string;
 }) {
   const total = breakdown.reduce((sum, b) => sum + b.count, 0);
 
@@ -270,6 +292,7 @@ function PriorityPanel({
       topic="priority"
       help="Unfinished tasks only. A lot of red means the team is firefighting rather than working through a plan."
       delay={delay}
+      href={href}
     >
       {total === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">No open tasks.</p>
@@ -306,9 +329,11 @@ function PriorityPanel({
 function WorkloadPanel({
   workload,
   delay,
+  href,
 }: {
   workload: DashboardData["workload"];
   delay: number;
+  href?: string;
 }) {
   const top = workload.slice(0, 8);
   const max = Math.max(1, ...top.map((w) => w.openTasks));
@@ -317,6 +342,7 @@ function WorkloadPanel({
     <Panel
       title="Who's carrying what"
       topic="dashboard"
+      href={href}
       help="Open tasks per person, busiest first. The red portion is the part that's already overdue."
       delay={delay}
     >
@@ -399,9 +425,11 @@ function TrendTooltip({
 function TrendPanel({
   trend,
   delay,
+  href,
 }: {
   trend: DashboardData["completionTrend"];
   delay: number;
+  href?: string;
 }) {
   const gradientId = useId();
   const hasData = trend.some((d) => d.completed > 0 || d.created > 0);
@@ -410,6 +438,7 @@ function TrendPanel({
     <Panel
       title="Last 14 days"
       topic="dashboard"
+      href={href}
       help="Tasks created against tasks completed, day by day. When the created line runs consistently above completed, the backlog is growing."
       delay={delay}
     >
@@ -591,9 +620,11 @@ const ACTIVITY_ICONS: Record<string, React.ComponentType<{ className?: string }>
 function ActivityPanel({
   activity,
   delay,
+  href,
 }: {
   activity: DashboardData["recentActivity"];
   delay: number;
+  href?: string;
 }) {
   return (
     <Panel
@@ -601,6 +632,7 @@ function ActivityPanel({
       topic="notifications"
       help="The latest things that happened across your assignments. Click one to open the task it refers to."
       delay={delay}
+      href={href}
       action={
         <Link
           href="/notifications"
@@ -670,6 +702,7 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
           hint={`${data.totalTasks} task${data.totalTasks === 1 ? "" : "s"} in total`}
           help="Assignments you're assigned to. The Admin sees every assignment in the workspace."
           topic="project-visibility"
+          href="/projects"
           delay={0}
         />
         <StatCard
@@ -681,6 +714,7 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
           hint={`${data.totalDone} done · ${data.totalOpen} still open`}
           help="The share of all tasks currently sitting in the Done status."
           topic="statuses"
+          href="/projects"
           delay={0.05}
         />
         <StatCard
@@ -690,6 +724,7 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
           hint="Unfinished, due in the next 7 days"
           help="Open tasks with a due date inside the next seven days, what's about to land."
           topic="dashboard"
+          href="/projects"
           delay={0.1}
         />
         <StatCard
@@ -704,24 +739,25 @@ export function GlobalDashboard({ data }: { data: DashboardData }) {
           }
           help="Tasks past their due date that still aren't Done. This is the number to drive to zero."
           topic="dashboard"
+          href="/projects"
           delay={0.15}
         />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <MyTasksPanel tasks={data.myTasks} delay={0.2} />
+        <MyTasksPanel tasks={data.myTasks} delay={0.2} href="/projects" />
         <StatusPanel slices={data.statusBreakdown} total={data.totalTasks} delay={0.25} />
-        <PriorityPanel breakdown={data.priorityBreakdown} delay={0.3} />
+        <PriorityPanel breakdown={data.priorityBreakdown} delay={0.3} href="/projects" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <TrendPanel trend={data.completionTrend} delay={0.35} />
-        <WorkloadPanel workload={data.workload} delay={0.4} />
+        <TrendPanel trend={data.completionTrend} delay={0.35} href="/projects" />
+        <WorkloadPanel workload={data.workload} delay={0.4} href="/settings?tab=users" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <ProjectsPanel projects={data.projects} delay={0.45} />
-        <ActivityPanel activity={data.recentActivity} delay={0.5} />
+        <ActivityPanel activity={data.recentActivity} delay={0.5} href="/settings?tab=activity" />
       </div>
     </div>
   );
