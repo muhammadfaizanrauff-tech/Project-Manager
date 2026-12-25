@@ -1,4 +1,4 @@
-The -- ═══════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════
 -- Project Manager — CATCH-UP MIGRATION
 --
 -- schema-v3.sql through schema-v9.sql concatenated. Every part is idempotent,
